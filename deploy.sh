@@ -21,7 +21,7 @@ main() {
     die "commit $sha is not on origin/$BRANCH, so it cannot deploy to $env"
   git cat-file -e "$sha:$COMPOSE_FILE_REL" 2>/dev/null ||
     die "commit $sha has no $COMPOSE_FILE_REL, so there is no $env stack to deploy"
-  [[ $env == dev ]] && check_dev_stack "$sha"
+  [[ $env == dev ]] && check_dev_stack_on_copy "$sha"
 
   local last_good
   last_good=$(cat "$STATE_DIR/last-good" 2>/dev/null || git rev-parse HEAD)
@@ -91,16 +91,19 @@ take_lock() {
   fi
 }
 
-# On a copy of the commit, so a refused stack never reaches the checkout or a rollback.
-# The commit brings its own check, as it brings its own deploy.sh.
-check_dev_stack() {
-  local sha=$1 copy status=0
-  git cat-file -e "$sha:dev/check.py" 2>/dev/null ||
-    die "commit $sha has no dev/check.py, so its dev stack cannot be checked"
-  copy=$(mktemp -d)
-  { git archive "$sha" | tar -x -C "$copy"; } && python3 "$copy/dev/check.py" "$copy/$COMPOSE_FILE_REL" || status=$?
+# On a copy, so a refused stack never reaches the checkout or a rollback. The check itself comes
+# from the checkout (the last deployed commit), like deploy.sh, so a commit cannot loosen its own check.
+check_dev_stack_on_copy() {
+  local sha=$1 copy=$STATE_DIR/check-copy check=dev/check.py rc=0
+  git cat-file -e "HEAD:$check" 2>/dev/null ||
+    die "$CHECKOUT has no $check at HEAD, so the dev stack cannot be checked"
+  rm -rf "$copy" && mkdir -p "$copy"
+  { git archive "$sha" | tar -x -C "$copy"; } || die "could not extract $sha to check it"
+  git show "HEAD:$check" > "$copy/$check"
+  # -I: a dev/yaml.py in the commit cannot stand in for PyYAML.
+  python3 -I "$copy/$check" "$copy/$COMPOSE_FILE_REL" || rc=$?
   rm -rf "$copy"
-  (( status == 0 )) || die "commit $sha fails dev/check.py (reasons above), so it cannot deploy to dev"
+  (( rc == 0 )) || die "commit $sha fails $check (reasons above), so it cannot deploy to dev"
   log "dev check passed"
 }
 
