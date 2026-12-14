@@ -6,7 +6,7 @@ set -eu
 cfg="$HOME/.config/restic"
 repo=$(cat "$cfg/repository")
 host=${repo#sftp:}; host=${host%%:*}
-exec docker run --rm -i --hostname hupi $RESTIC_MOUNTS \
+exec docker run --rm -i --hostname hupi ${RESTIC_MOUNTS:-} \
   -v "$HOME/.ssh/hupey_backup:/root/.ssh/id:ro" \
   -v "$cfg/known_hosts:/root/.ssh/known_hosts:ro" \
   -v "$cfg/password:/pw:ro" \
