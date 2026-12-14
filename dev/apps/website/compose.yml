@@ -1,0 +1,27 @@
+services:
+  # dev- prefix: nginx sits on both networks, so a second "frontend" would answer for prod's.
+  dev-frontend:
+    image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag (tree id of frontend/) required; deploy.sh sets it}
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      ORIGIN: https://dev.hupey.cloud
+      AUTH_TRUST_HOST: "true"
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      AUTH_AUTHENTIK_ID: hupey-cloud-frontend-dev
+      AUTH_AUTHENTIK_SECRET: ${AUTH_AUTHENTIK_SECRET:?}
+      AUTH_AUTHENTIK_ISSUER: https://auth.hupey.cloud/application/o/hupey-cloud-dev/
+      # No Mealie token: the recipe importer fails closed
+      MEALIE_API_TOKEN: ""
+    labels:
+      cloud.name: dev.hupey.cloud
+      cloud.url: https://dev.hupey.cloud
+    networks:
+      - hupey_dev_net
+
+# No Docker socket and no prod network: dev code cannot read prod containers' env or reach
+# prod services. The containers page shows "Could not reach Docker." on dev.
+networks:
+  hupey_dev_net:
+    external: true
+    name: hupey_dev_network

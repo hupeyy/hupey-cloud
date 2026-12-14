@@ -10,7 +10,10 @@ services:
       - ./certbot/www:/var/www/certbot
       - ./certbot/conf:/etc/letsencrypt
     networks:
-      - hupey_net
+      hupey_net: {}
+      hupey_dev_net:
+        # Dev apps reach sign-in through nginx here, never through the prod network
+        aliases: [auth.hupey.cloud]
     depends_on:
       - frontend
       - authentik-server
@@ -27,3 +30,7 @@ networks:
   hupey_net:
     driver: bridge
     name: hupey_network
+  # Dev apps (dev/compose.yml) join only this one, so they never reach prod services
+  hupey_dev_net:
+    driver: bridge
+    name: hupey_dev_network
