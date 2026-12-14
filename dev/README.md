@@ -11,9 +11,11 @@ network can open it (D-363).
 - **Names:** dev services start with `dev-`. nginx sees both networks, and a second `frontend`
   would answer for the prod one.
 - **Budget:** each service sets `mem_limit`, 1 GB in total.
-- **Check:** `dev/check.sh` fails on a missing `mem_limit`, over 1 GB, a name or alias without
-  `dev-`, any external network but `hupey_dev_network`, host or container sharing
-  (`network_mode`, `pid`, `ipc`, `privileged`), or a bind mount outside `./dev-data`.
+- **Check:** `dev/check.sh` allows only known-safe service keys (no `ports`, `cap_add`,
+  `devices`, `network_mode`, `volumes_from`, `scale`, `env_file`, ...), names and aliases with
+  `dev-`, `hupey_dev_network` or the project's own networks and volumes, binds under `./dev-data`,
+  and 1 GB of `mem_limit`. `dev/check-cases.sh` proves each rule. Run it by hand before a dev
+  push: deploy does not run it yet.
 - **Data:** bind mounts go under `./dev-data/<app>` in the dev worktree, never prod folders.
 - **Sign-in:** `authentik/blueprints/hupey-cloud-dev.yaml` makes a separate client
   (`hupey-cloud-frontend-dev`). Its secret is `AUTH_AUTHENTIK_DEV_SECRET` in prod secrets (the
@@ -34,7 +36,7 @@ network can open it (D-363).
 
 Prod nginx reads `nginx/conf.d` and the Authentik worker reads `authentik/blueprints` from the prod
 checkout (`main`). A dev site, its allow rule, the dev blueprint and `hupey_dev_network` take effect
-only once they reach `main` and prod deploys. Turn on the dev deploy switch after that, or every
+only once they reach `main` and prod deploys. Set the `DEPLOY_DEV_ENABLED` repo variable to `true` after that, or every
 dev deploy fails its health check.
 
 ## One-time steps (Alex)
