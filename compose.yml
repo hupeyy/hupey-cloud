@@ -1,15 +1,17 @@
 include:
-  - path: apps/edge/compose.yml
+  - path: apps/nginx/compose.yml
     project_directory: .
   - path: apps/website/compose.yml
     project_directory: .
-  - path: apps/auth/compose.yml
+  - path: apps/authentik/compose.yml
     project_directory: .
-  - path: apps/recipes/compose.yml
+  - path: apps/mealie/compose.yml
     project_directory: .
-  - path: apps/gym/compose.yml
+  - path: apps/opengym/compose.yml
     project_directory: .
-  - path: apps/games/compose.yml
+  - path: apps/minecraft/compose.yml
+    project_directory: .
+  - path: apps/terraria/compose.yml
     project_directory: .
   - path: apps/pihole/compose.yml
     project_directory: .
