@@ -5,7 +5,7 @@
 #             Timeout 30 min. No retries. Failure or timeout sends an ntfy alert.
 # certs       Monday 03:00. Certificate renewal and nginx reload. 4-5 runs a month, under 1 min each.
 #             Timeout 10 min. Failure or timeout sends an ntfy alert.
-# backup-age  Monday 03:15. Alerts when the last good backup is older than 8 days (a backup that never ran).
+# backup-age  Monday 03:15. Alerts when the last good backup is more than 7 days old (a backup that did not run).
 #             Timeout 1 min.
 # heartbeat   Every 5 min. Owner: Alex (D-519, D-523). Pings Healthchecks.io: ok, or fail when hupey.cloud
 #             does not answer on the Pi. About 8,900 runs a month, under 1 s each, free plan. Timeout 30 s.
