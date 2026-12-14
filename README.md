@@ -9,6 +9,8 @@ copy in Alex's password manager) can read them. `.env.example` lists the names.
 
 - `bin/secrets-decrypt prod` writes `.env` (mode 600). On failure the old `.env` stays.
 - `bin/secrets-edit prod` opens the decrypted file in `$EDITOR` and re-encrypts it on save.
+- `ops/test-secret-scope` (needs Docker and jq) fails when a container gets a secret its compose file
+  does not name. Run it by hand after editing an app's compose file.
 
 ## Host setup (once, needs sudo)
 
