@@ -1,0 +1,32 @@
+services:
+  terraria:
+    image: hexlo/terraria-server-docker:latest
+    labels:
+      cloud.name: Terraria
+      cloud.address: hupey.cloud:7777
+    container_name: terraria
+    restart: unless-stopped
+    env_file:
+      - secrets/.env
+    stdin_open: true
+    tty: true
+    ports:
+      - "7777:7777"
+    volumes:
+      - ~/terraria-worlds:/root/.local/share/Terraria/Worlds
+    environment:
+      - world=${TERRARIA_WORLD}.wld
+      - autocreate=2
+      - difficulty=1
+      - maxplayers=8
+      - port=7777
+      - password=${TERRARIA_PASSWORD}
+      - motd=Welcome to Hupi's server! :)
+      - secure=0
+    networks:
+      - hupey_net
+
+networks:
+  hupey_net:
+    driver: bridge
+    name: hupey_network

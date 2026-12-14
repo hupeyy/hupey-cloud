@@ -1,0 +1,45 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    environment:
+      ORIGIN: https://hupey.cloud
+      AUTH_TRUST_HOST: "true"
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_AUTHENTIK_ID: hupey-cloud-frontend
+      AUTH_AUTHENTIK_SECRET: ${AUTH_AUTHENTIK_SECRET}
+      AUTH_AUTHENTIK_ISSUER: https://auth.hupey.cloud/application/o/hupey-cloud/
+      DOCKER_API: http://docker-proxy:2375
+      # Recipe importer writes to Mealie as the token's user
+      MEALIE_API: http://mealie:9000
+      MEALIE_API_TOKEN: ${MEALIE_API_TOKEN}
+    # Reach auth.hupey.cloud via this host's nginx (router has no hairpin NAT)
+    extra_hosts:
+      - "auth.hupey.cloud:host-gateway"
+    labels:
+      cloud.name: hupey.cloud
+      cloud.url: https://hupey.cloud
+    networks:
+      - hupey_net
+      - docker_api
+
+  # Read-only Docker API for the containers page (list/inspect only)
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker_api
+
+networks:
+  hupey_net:
+    driver: bridge
+    name: hupey_network
+  docker_api:
+    internal: true
