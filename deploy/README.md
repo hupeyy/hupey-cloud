@@ -24,6 +24,11 @@ On the Pi, `deploy/ssh-gate` is the forced command of that key. It accepts only
    `last-good` again and exits 1, so the GitHub check is red. Data is not rolled back:
    `restic restore --tag pre-<sha12>` does that by hand.
 
+Switches: a push deploys only when the repo variable `DEPLOY_DEV_ENABLED` or
+`DEPLOY_PROD_ENABLED` is `true`; both are off until set. The image still builds.
+"Run workflow" on the Actions tab, from `dev` or `main`, deploys that env either way.
+Turn on: `gh variable set DEPLOY_DEV_ENABLED --body true`. Off: `gh variable delete DEPLOY_DEV_ENABLED`.
+
 Log: `~/.local/state/hupey-deploy/<env>/deploy.log` on the Pi. It keeps going if the
 GitHub run is cancelled mid-deploy, so read it after a grey (cancelled) run.
 
