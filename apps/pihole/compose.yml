@@ -5,8 +5,6 @@ services:
     labels:
       cloud.name: Pi-hole
       cloud.url: http://100.75.91.82:8081/admin
-    env_file:
-      - .env
     environment:
       TZ: 'America/New_York'
       WEBPASSWORD: ${PIHOLE_PASSWORD} 

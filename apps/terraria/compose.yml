@@ -6,8 +6,6 @@ services:
       cloud.address: hupey.cloud:7777
     container_name: terraria
     restart: unless-stopped
-    env_file:
-      - .env
     stdin_open: true
     tty: true
     ports:
