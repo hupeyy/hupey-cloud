@@ -15,14 +15,16 @@ for _ in $(seq 1 60); do docker exec "$box" docker info >/dev/null 2>&1 && break
 docker exec "$box" docker pull -q busybox:1.37 >/dev/null
 
 # Missing file: the kernel default (0) stays, as on a fresh Pi.
-[ -f "$conf" ] && docker exec -i "$box" sh -c 'cat > /tmp/s.conf && sysctl -q -p /tmp/s.conf' < "$conf"
+if [ -f "$conf" ]; then
+  docker exec -i "$box" sh -c 'cat > /tmp/s.conf && sysctl -q -p /tmp/s.conf' < "$conf"
+fi
 
 docker exec "$box" docker run -d --name app -p 53:53/udp -p "$addr:8081:80" \
   busybox:1.37 httpd -f -p 80 >/dev/null ||
   { echo "FAIL: container did not start before $addr existed (port 53 down with it)"; exit 1; }
 docker exec "$box" ip addr add "$addr/32" dev lo
 sleep 1
-# busybox wget exits 1 on an HTTP error page: that is still an answer.
-rc=0; docker exec "$box" wget -q -T 3 -O /dev/null "http://$addr:8081/" 2>/dev/null || rc=$?
-[ "$rc" -le 1 ] || { echo "FAIL: started, but nothing answers on $addr:8081 (wget $rc)"; exit 1; }
+# busybox wget exits 1 on a 404 and on a refused connection alike: look for a status line.
+reply=$(docker exec "$box" wget -S -T 3 -O /dev/null "http://$addr:8081/" 2>&1 || true)
+grep -q 'HTTP/' <<<"$reply" || { echo "FAIL: started, but nothing answers HTTP on $addr:8081"; exit 1; }
 echo "PASS: started before $addr existed, served on it once it appeared"
