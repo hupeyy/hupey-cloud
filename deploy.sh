@@ -97,8 +97,12 @@ check_dev_stack_on_copy() {
   local sha=$1 copy=$STATE_DIR/check-copy check=dev/check.py rc=0
   git cat-file -e "HEAD:$check" 2>/dev/null ||
     die "$CHECKOUT has no $check at HEAD, so the dev stack cannot be checked"
+  python3 -I -c 'import yaml' 2>/dev/null ||
+    die "python3 with PyYAML is missing on this host (apt install python3-yaml)"
   rm -rf "$copy" && mkdir -p "$copy"
-  { git archive "$sha" | tar -x -C "$copy"; } || die "could not extract $sha to check it"
+  { git archive "$sha" | tar -x -C "$copy"; } || { rm -rf "$copy"; die "could not extract $sha to check it"; }
+  # rm first: the commit's dev/check.py may be a symlink, and > would write through it.
+  rm -rf "${copy:?}/$check"
   git show "HEAD:$check" > "$copy/$check"
   # -I: a dev/yaml.py in the commit cannot stand in for PyYAML.
   python3 -I "$copy/$check" "$copy/$COMPOSE_FILE_REL" || rc=$?
