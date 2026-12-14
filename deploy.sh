@@ -141,8 +141,7 @@ compose() {
 
 # nginx runs in the prod project and serves both envs.
 reload_nginx() {
-  compose_running_service nginx true || { log "nginx is not running"; return 1; }
-  compose_running_service nginx nginx -t -q || return 1
+  compose_running_service nginx nginx -t -q || { log "nginx -t failed, or nginx is not running"; return 1; }
   compose_running_service nginx nginx -s reload || return 1
   # The reload signal returns at once; old workers serve until the new ones start.
   sleep 3
@@ -190,6 +189,8 @@ snapshot() {
     compose_running_service authentik-db pg_dump -U authentik authentik > "$tmp/authentik.sql" ||
       { rm -rf "$tmp"; die "snapshot: pg_dump of authentik failed"; }
     paths+=("$tmp/authentik.sql")
+  else
+    log "snapshot: authentik-db is not running, so no pg_dump"
   fi
   (( ${#paths[@]} > 0 )) || { rm -rf "$tmp"; log "snapshot: no listed data on disk"; return 0; }
 

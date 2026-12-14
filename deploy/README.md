@@ -15,7 +15,7 @@ On the Pi, `deploy/ssh-gate` is the forced command of that key. It accepts only
 2. Prod only: snapshots every path in `deploy/snapshot-paths.txt` (read from the new
    commit), plus a `pg_dump` of Authentik, to the local restic repo, tag `pre-<sha12>`.
    No restic config means no prod deploy. Mealie's SQLite file and the game worlds are
-   copied while live, so a snapshot can be torn; the weekly backup copies them safely.
+   copied while live, so a snapshot can be torn; the weekly backup (phase 8) copies them safely.
 3. Checks out the commit, runs `bin/secrets-decrypt <env>`, adds `FRONTEND_TAG` to
    `.env` (so cron and hand-run `docker compose` work), pulls, `up -d`, waits for
    every service with a restart policy to run (and be healthy, if it has a healthcheck).

@@ -8,6 +8,5 @@ etc-dnsmasq.d
 nginx/conf.d
 certbot/conf
 authentik/data
-authentik/blueprints
 mc-data
 ~/terraria-worlds
