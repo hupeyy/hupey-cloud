@@ -1,0 +1,28 @@
+#!/bin/bash
+# Boot order on the Pi: Docker starts Pi-hole before Tailscale has 100.75.91.82.
+# Applies this repo's sysctl file in a throwaway docker:<pi version>-dind, publishes
+# a port on that address, adds the address afterwards, and expects an HTTP answer.
+# Runs on any machine with Docker. Usage: ops/host/test-boot-bind [docker version]
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+conf="$root/ops/host/60-hupey-nonlocal-bind.conf"
+addr=100.75.91.82
+box=hupey-boot-bind-test
+trap 'docker rm -f "$box" >/dev/null 2>&1 || true' EXIT
+
+docker run -d --privileged --name "$box" "docker:${1:-29.6.0}-dind" >/dev/null
+for _ in $(seq 1 60); do docker exec "$box" docker info >/dev/null 2>&1 && break; sleep 1; done
+docker exec "$box" docker pull -q busybox:1.37 >/dev/null
+
+# Missing file: the kernel default (0) stays, as on a fresh Pi.
+[ -f "$conf" ] && docker exec -i "$box" sh -c 'cat > /tmp/s.conf && sysctl -q -p /tmp/s.conf' < "$conf"
+
+docker exec "$box" docker run -d --name app -p 53:53/udp -p "$addr:8081:80" \
+  busybox:1.37 httpd -f -p 80 >/dev/null ||
+  { echo "FAIL: container did not start before $addr existed (port 53 down with it)"; exit 1; }
+docker exec "$box" ip addr add "$addr/32" dev lo
+sleep 1
+# busybox wget exits 1 on an HTTP error page: that is still an answer.
+rc=0; docker exec "$box" wget -q -T 3 -O /dev/null "http://$addr:8081/" 2>/dev/null || rc=$?
+[ "$rc" -le 1 ] || { echo "FAIL: started, but nothing answers on $addr:8081 (wget $rc)"; exit 1; }
+echo "PASS: started before $addr existed, served on it once it appeared"

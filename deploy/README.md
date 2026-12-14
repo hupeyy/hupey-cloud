@@ -59,9 +59,7 @@ echo 'deploy ALL=(hupi) NOPASSWD: /home/hupi/hupey-cloud/deploy.sh, /home/hupi/h
 sudo chmod 440 /etc/sudoers.d/hupey-deploy && sudo visudo -cf /etc/sudoers.d/hupey-deploy
 # OpenSSH also on 2222, bound to the Pi's Tailscale address only (not open on the
 # home LAN), and for the deploy user only. Port 22 keeps all addresses.
-# nonlocal_bind lets sshd bind 100.75.91.82 at boot, before tailscale0 is up.
-echo 'net.ipv4.ip_nonlocal_bind = 1' | sudo tee /etc/sysctl.d/60-hupey-deploy.conf >/dev/null
-sudo /usr/sbin/sysctl -p /etc/sysctl.d/60-hupey-deploy.conf
+# Needs the host setup in the top-level README (sshd binds 100.75.91.82 at boot).
 printf '%s\n' 'ListenAddress 0.0.0.0:22' 'ListenAddress [::]:22' 'ListenAddress 100.75.91.82:2222' \
   'Match LocalPort 2222' '  AllowUsers deploy' '  PasswordAuthentication no' |
   sudo tee /etc/ssh/sshd_config.d/50-hupey-deploy.conf >/dev/null
