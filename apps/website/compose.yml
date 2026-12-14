@@ -1,7 +1,6 @@
 services:
   frontend:
-    # Built on GitHub's arm64 runner by .github/workflows/deploy.yml. deploy.sh sets the
-    # tag to the git tree id of frontend/, so a merge to main reuses the image dev built.
+    # Built by .github/workflows/deploy.yml; deploy.sh writes FRONTEND_TAG to .env.
     image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag required; deploy.sh sets it}
     restart: unless-stopped
     environment:

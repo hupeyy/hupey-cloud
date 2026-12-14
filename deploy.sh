@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
-# Usage: deploy.sh <prod|dev> <40-char commit sha>
-#
-# Deploys one commit of this repo to the prod or dev compose project on the Pi:
-# lock, pre-deploy restic snapshot, checkout, decrypt secrets, pull, up, nginx test
-# and reload, health checks. On a failure after the checkout it redeploys the last
-# good commit and still exits non-zero, so the GitHub check goes red.
-#
-# The whole script is one function, called on the last line. Bash then parses all
+# See deploy/README.md. The whole script is one function, called on the last line. Bash then parses all
 # of it before it runs, so the checkout below can rewrite this file safely.
 set -euo pipefail
 
@@ -23,15 +16,18 @@ main() {
   cd "$CHECKOUT"
   require_clean_tree
   git fetch --quiet origin "$BRANCH"
-  git cat-file -e "$sha^{commit}" 2>/dev/null || die "commit $sha is not on GitHub"
+  git cat-file -e "$sha^{commit}" 2>/dev/null || die "commit $sha was not found after fetching origin/$BRANCH"
   git merge-base --is-ancestor "$sha" "origin/$BRANCH" ||
     die "commit $sha is not on origin/$BRANCH, so it cannot deploy to $env"
+  git cat-file -e "$sha:$COMPOSE_FILE_REL" 2>/dev/null ||
+    die "commit $sha has no $COMPOSE_FILE_REL, so there is no $env stack to deploy"
 
   local last_good
   last_good=$(cat "$STATE_DIR/last-good" 2>/dev/null || git rev-parse HEAD)
   log "deploy $env $sha (last good: $last_good)"
 
-  snapshot "$last_good" "$sha"
+  local snapshot_tag=""
+  snapshot "$sha"
 
   if release "$sha"; then
     echo "$sha" > "$STATE_DIR/last-good"
@@ -39,9 +35,13 @@ main() {
     return 0
   fi
 
+  if [[ $last_good == "$sha" ]]; then
+    log "FAILED: $env $sha, which is also the last good commit, so there is nothing to roll back to."
+    return 1
+  fi
   log "FAILED: $env $sha. Rolling back to $last_good."
-  if [[ $last_good != "$sha" ]] && release "$last_good"; then
-    log "rolled back to $last_good. Data changes, if any, stay: restore with restic tag pre-${sha:0:12}."
+  if release "$last_good"; then
+    log "rolled back to $last_good. Data changes, if any, stay${snapshot_tag:+: restore with restic tag $snapshot_tag}."
   else
     log "ROLLBACK FAILED: $env needs a hand fix (last good: $last_good)."
   fi
@@ -57,8 +57,9 @@ configure() {
   else
     CHECKOUT=${HUPEY_DEV_DIR:-$HOME/hupey-cloud-dev} BRANCH=dev COMPOSE_FILE_REL=dev/compose.yml
   fi
-  STATE_DIR=${HUPEY_STATE_DIR:-$HOME/.local/state/hupey-deploy}/$env
-  LOCK_FILE=${HUPEY_STATE_DIR:-$HOME/.local/state/hupey-deploy}/deploy.lock
+  local state_root=${HUPEY_STATE_DIR:-$HOME/.local/state/hupey-deploy}
+  STATE_DIR=$state_root/$env
+  LOCK_FILE=$state_root/deploy.lock
   RESTIC_ENV=${HUPEY_RESTIC_ENV:-$HOME/.config/hupey-deploy/restic.env}
   RESTIC_IMAGE=${HUPEY_RESTIC_IMAGE:-restic/restic:0.18.0}
   HEALTH_WAIT=${HUPEY_HEALTH_WAIT:-180}
@@ -99,8 +100,8 @@ release() {
   log "release $sha"
   git checkout --quiet --detach "$sha" || return 1
   decrypt_secrets || return 1
-  export FRONTEND_TAG
-  FRONTEND_TAG=$(git rev-parse "$sha:frontend") || return 1
+  # In .env, so cron jobs and hand-run compose commands in this checkout see it too.
+  printf 'FRONTEND_TAG=%s\n' "$(git rev-parse "$sha:frontend")" >> .env || return 1
   compose pull --quiet || return 1
   compose up -d --remove-orphans || return 1
   wait_for_services || return 1
@@ -140,13 +141,9 @@ compose() {
 
 # nginx runs in the prod project and serves both envs.
 reload_nginx() {
-  local nginx
-  nginx=$(docker ps -q \
-    --filter "label=com.docker.compose.project=$PROD_PROJECT" \
-    --filter "label=com.docker.compose.service=nginx")
-  [[ -n $nginx ]] || { log "nginx is not running"; return 1; }
-  docker exec "$nginx" nginx -t -q || return 1
-  docker exec "$nginx" nginx -s reload || return 1
+  compose_running_service nginx true || { log "nginx is not running"; return 1; }
+  compose_running_service nginx nginx -t -q || return 1
+  compose_running_service nginx nginx -s reload || return 1
   # The reload signal returns at once; old workers serve until the new ones start.
   sleep 3
 }
@@ -164,7 +161,7 @@ check_health() {
     host=${hostport%%:*}
     port=443; [[ $url == http://* ]] && port=80
     [[ $hostport == *:* ]] && port=${hostport##*:}
-    if curl -fsS -o /dev/null --retry 6 --retry-delay 5 --retry-all-errors --max-time 10 \
+    if curl -fsS -o /dev/null --retry 3 --retry-delay 5 --retry-all-errors --max-time 10 \
         --resolve "$host:$port:$addr" "$url"; then
       log "health ok: $url"
     else
@@ -174,40 +171,34 @@ check_health() {
   return "$failed"
 }
 
-# Snapshot the data of each app whose compose folder changes, to the local restic
-# repo. deploy/snapshot-paths.txt maps an app to its data paths. The env file sets
-# RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE (host paths).
+# RESTIC_ENV sets RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE as host paths.
 snapshot() {
-  local from=$1 to=$2 apps app paths=() tmp
+  local to=$1 list path paths=() tmp
   [[ $ENV_NAME == prod ]] || { log "snapshot: skipped (dev data is disposable)"; return 0; }
-  if git diff --quiet "$from" "$to" -- compose.yml; then
-    apps=$(git diff --name-only "$from" "$to" -- apps/ | cut -d/ -f2 | sort -u)
-  else
-    apps=$(ls apps)
-  fi
-  [[ -n $apps ]] || { log "snapshot: no app changes"; return 0; }
+  [[ -r $RESTIC_ENV ]] || die "snapshot: $RESTIC_ENV is missing, so prod does not deploy without a backup"
+  list=$(git show "$to:deploy/snapshot-paths.txt") || die "snapshot: $to has no deploy/snapshot-paths.txt"
+
+  while read -r path; do
+    [[ -z $path || $path == \#* ]] && continue
+    [[ $path == \~/* ]] && path=$HOME/${path:2}
+    [[ $path == /* ]] || path=$CHECKOUT/$path
+    [[ -e $path ]] && paths+=("$path")
+  done <<<"$list"
 
   tmp=$(mktemp -d)
-  for app in $apps; do
-    if [[ $app == authentik ]]; then
-      compose_running_service authentik-db pg_dump -U authentik authentik > "$tmp/authentik.sql" ||
-        die "snapshot: pg_dump of authentik failed"
-      paths+=("$tmp/authentik.sql")
-    fi
-    while read -r name path; do
-      [[ $name == "$app" && -e $CHECKOUT/$path ]] && paths+=("$CHECKOUT/$path")
-    done < <(grep -v '^#' deploy/snapshot-paths.txt)
-  done
-  if (( ${#paths[@]} == 0 )); then
-    log "snapshot: changed apps (${apps//$'\n'/ }) hold no listed data"
-    rm -rf "$tmp"; return 0
+  if compose_running_service authentik-db true; then
+    compose_running_service authentik-db pg_dump -U authentik authentik > "$tmp/authentik.sql" ||
+      { rm -rf "$tmp"; die "snapshot: pg_dump of authentik failed"; }
+    paths+=("$tmp/authentik.sql")
   fi
+  (( ${#paths[@]} > 0 )) || { rm -rf "$tmp"; log "snapshot: no listed data on disk"; return 0; }
 
-  [[ -r $RESTIC_ENV ]] || die "snapshot: $RESTIC_ENV is missing, so prod does not deploy without a backup"
-  restic_backup --tag "pre-${to:0:12}" --tag "$ENV_NAME" -- "${paths[@]}" ||
-    die "snapshot: restic backup failed"
+  local tag=pre-${to:0:12} rc=0
+  restic_backup --tag "$tag" --tag "$ENV_NAME" -- "${paths[@]}" || rc=$?
   rm -rf "$tmp"
-  log "snapshot: tag pre-${to:0:12}, ${#paths[@]} paths"
+  (( rc == 0 )) || die "snapshot: restic backup failed"
+  snapshot_tag=$tag
+  log "snapshot: tag $tag, ${#paths[@]} paths"
 }
 
 # restic runs in its container, as root so it can read every app's files. Each path

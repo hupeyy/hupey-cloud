@@ -12,10 +12,12 @@ On the Pi, `deploy/ssh-gate` is the forced command of that key. It accepts only
 
 1. Takes one lock for both envs (they share nginx), and refuses a dirty checkout or a
    commit that is not on `origin/main` (prod) or `origin/dev` (dev).
-2. Prod only: snapshots the data of each app whose `apps/<app>/` folder changes
-   (`deploy/snapshot-paths.txt`, plus a `pg_dump` for Authentik) to the local restic
-   repo, tag `pre-<sha12>`. No restic config means no prod deploy.
-3. Checks out the commit, runs `bin/secrets-decrypt <env>`, pulls, `up -d`, waits for
+2. Prod only: snapshots every path in `deploy/snapshot-paths.txt` (read from the new
+   commit), plus a `pg_dump` of Authentik, to the local restic repo, tag `pre-<sha12>`.
+   No restic config means no prod deploy. Mealie's SQLite file and the game worlds are
+   copied while live, so a snapshot can be torn; the weekly backup copies them safely.
+3. Checks out the commit, runs `bin/secrets-decrypt <env>`, adds `FRONTEND_TAG` to
+   `.env` (so cron and hand-run `docker compose` work), pulls, `up -d`, waits for
    every service with a restart policy to run (and be healthy, if it has a healthcheck).
 4. `nginx -t`, reload, then each URL in `deploy/health-<env>.txt` must answer 2xx or 3xx.
 5. Success: writes `~/.local/state/hupey-deploy/<env>/last-good`. Failure: releases
@@ -29,6 +31,14 @@ By hand on the Pi: `~/hupey-cloud/deploy.sh prod <sha>`. Rollback: the same, wit
 older sha from `main`, or re-run an older workflow run.
 
 ## One-time setup
+
+Order: merge the SOPS PR (`bin/secrets-decrypt`) first. Dev deploys also need the dev
+stack (`dev/compose.yml`, its nginx site) on `dev` and a checkout at `~/hupey-cloud-dev`;
+until then deploy.sh refuses dev before it changes anything.
+
+Between pulling this into `~/hupey-cloud` and the first deploy, `.env` has no
+`FRONTEND_TAG`, so compose commands there (including the cert renewal) need
+`FRONTEND_TAG=$(git rev-parse HEAD:frontend)` in front. Run the first deploy soon after.
 
 The prod checkout ends up on a detached HEAD at the deployed commit. Edit on a branch
 and merge through GitHub, not on the Pi: a dirty checkout stops the next deploy.
