@@ -5,11 +5,9 @@ services:
     labels:
       cloud.name: Pi-hole
       cloud.url: http://100.75.91.82:8081/admin
-    env_file:
-      - .env
     environment:
       TZ: 'America/New_York'
-      WEBPASSWORD: ${PIHOLE_PASSWORD} 
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?Pi-hole admin password required; an empty one turns the login off}
       FTLCONF_dns_listeningMode: "ALL"
     volumes:
       - './etc-pihole:/etc/pihole'
@@ -20,6 +18,7 @@ services:
     ports:
       - "53:53/tcp"
       - "53:53/udp"
+      # Needs net.ipv4.ip_nonlocal_bind=1 (README: Host setup).
       - "100.75.91.82:8081:80"
 
 networks:
