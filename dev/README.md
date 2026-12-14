@@ -11,11 +11,12 @@ network can open it (D-363).
 - **Names:** dev services start with `dev-`. nginx sees both networks, and a second `frontend`
   would answer for the prod one.
 - **Budget:** each service sets `mem_limit`, 1 GB in total.
-- **Check:** `dev/check.sh` allows only known-safe service keys (no `ports`, `cap_add`,
-  `devices`, `network_mode`, `volumes_from`, `scale`, `env_file`, ...), names and aliases with
-  `dev-`, `hupey_dev_network` or the project's own networks and volumes, binds under `./dev-data`,
-  and 1 GB of `mem_limit`. `dev/check-cases.sh` proves each rule. Run it by hand before a dev
-  push: deploy does not run it yet.
+- **Check:** `dev/check.py` (Python 3 with PyYAML) allows only known-safe service keys (no
+  `ports`, `cap_add`, `devices`, `network_mode`, `volumes_from`, `scale`, ...), no `env_file` or
+  `extends` in any included file, names and aliases with `dev-`, `hupey_dev_network` or the
+  project's own networks and volumes, binds under `./dev-data`, and 1 GB of `mem_limit`.
+  `dev/check-cases.sh` proves each rule. Run `dev/check.py` by hand before a dev push: deploy does
+  not run it yet.
 - **Data:** bind mounts go under `./dev-data/<app>` in the dev worktree, never prod folders.
 - **Sign-in:** `authentik/blueprints/hupey-cloud-dev.yaml` makes a separate client
   (`hupey-cloud-frontend-dev`). Its secret is `AUTH_AUTHENTIK_DEV_SECRET` in prod secrets (the
@@ -27,7 +28,7 @@ network can open it (D-363).
 
 1. Write `dev/apps/<app>/compose.yml` with `dev-` service names, a `mem_limit`, and
    `hupey_dev_network` as an external network.
-2. List it under `include:` in `dev/compose.yml`, then run `dev/check.sh`.
+2. List it under `include:` in `dev/compose.yml`, then run `dev/check.py`.
 3. Add `nginx/conf.d/dev-<app>.hupey.cloud.conf` that includes `snippets/dev-only.inc`. The
    shared certificate takes its names from every `server_name` there (the certbot command that
    `bin/new-app` prints).
@@ -36,8 +37,8 @@ network can open it (D-363).
 
 Prod nginx reads `nginx/conf.d` and the Authentik worker reads `authentik/blueprints` from the prod
 checkout (`main`). A dev site, its allow rule, the dev blueprint and `hupey_dev_network` take effect
-only once they reach `main` and prod deploys. Set the `DEPLOY_DEV_ENABLED` repo variable to `true` after that, or every
-dev deploy fails its health check.
+only once they reach `main` and prod deploys. Turn on the dev deploy switch (deploy/README.md)
+after that, or every dev deploy fails its health check.
 
 ## One-time steps (Alex)
 
