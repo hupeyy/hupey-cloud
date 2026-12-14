@@ -1,0 +1,45 @@
+services:
+  # dev.hupey.cloud. Names carry dev- because they share hupey_network with prod,
+  # where a second "frontend" would answer for the prod one.
+  dev-frontend:
+    image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag (commit sha) required}
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      ORIGIN: https://dev.hupey.cloud
+      AUTH_TRUST_HOST: "true"
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      AUTH_AUTHENTIK_ID: hupey-cloud-frontend-dev
+      AUTH_AUTHENTIK_SECRET: ${AUTH_AUTHENTIK_SECRET:?}
+      AUTH_AUTHENTIK_ISSUER: https://auth.hupey.cloud/application/o/hupey-cloud-dev/
+      DOCKER_API: http://dev-docker-proxy:2375
+      # No Mealie token: the recipe importer fails closed and cannot write to prod recipes
+      MEALIE_API_TOKEN: ""
+      MEALIE_URL: https://recipes.hupey.cloud
+    extra_hosts:
+      - "auth.hupey.cloud:host-gateway"
+    labels:
+      cloud.name: dev.hupey.cloud
+      cloud.url: https://dev.hupey.cloud
+    networks:
+      - hupey_net
+      - dev_docker_api
+
+  dev-docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    mem_limit: 32m
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - dev_docker_api
+
+networks:
+  hupey_net:
+    external: true
+    name: hupey_network
+  dev_docker_api:
+    internal: true

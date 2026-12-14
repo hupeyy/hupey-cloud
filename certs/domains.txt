@@ -1,0 +1,6 @@
+hupey.cloud
+www.hupey.cloud
+auth.hupey.cloud
+recipes.hupey.cloud
+gym.hupey.cloud
+dev.hupey.cloud

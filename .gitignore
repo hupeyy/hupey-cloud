@@ -14,3 +14,4 @@ mealie-data
 gym-data
 .env.*
 !.env.example
+dev-data

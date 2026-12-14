@@ -1,0 +1,10 @@
+# Dev stack: runs from the ~/hupey-cloud-dev worktree of the dev branch, beside prod.
+# It holds only the web apps under change. Prod nginx and Authentik serve it, and
+# Pi-hole, the games, nginx and Authentik are never copied here.
+# Budget: every service sets mem_limit, 1 GB in total (dev/check-budget.sh).
+# Add an app: write dev/apps/<app>/compose.yml with dev- service names, then list it here.
+name: hupey-cloud-dev
+
+include:
+  - path: apps/website/compose.yml
+    project_directory: ..

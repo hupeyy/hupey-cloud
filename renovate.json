@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:disableMajor", ":pinDigestsDisabled"],
+  "timezone": "America/New_York",
+  "schedule": ["before 9am on monday"],
+  "baseBranches": ["dev"],
+  "dependencyDashboard": true,
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Pi-hole carries home DNS, so its update restarts DNS for ~15 s: merge at a quiet hour",
+      "matchPackageNames": ["pihole/pihole"],
+      "labels": ["dns-blip"]
+    },
+    {
+      "description": "One weekly PR for the frontend's npm packages",
+      "matchManagers": ["npm"],
+      "groupName": "frontend npm"
+    }
+  ]
+}

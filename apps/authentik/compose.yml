@@ -38,6 +38,7 @@ services:
       AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD}
       AUTH_AUTHENTIK_SECRET: ${AUTH_AUTHENTIK_SECRET}
       MEALIE_OIDC_SECRET: ${MEALIE_OIDC_SECRET}
+      AUTH_AUTHENTIK_DEV_SECRET: ${AUTH_AUTHENTIK_DEV_SECRET:?dev client secret required}
     volumes:
       - ./authentik/data:/data
       - ./authentik/custom-templates:/templates
