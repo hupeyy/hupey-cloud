@@ -21,6 +21,7 @@ main() {
     die "commit $sha is not on origin/$BRANCH, so it cannot deploy to $env"
   git cat-file -e "$sha:$COMPOSE_FILE_REL" 2>/dev/null ||
     die "commit $sha has no $COMPOSE_FILE_REL, so there is no $env stack to deploy"
+  [[ $env == dev ]] && check_dev_stack "$sha"
 
   local last_good
   last_good=$(cat "$STATE_DIR/last-good" 2>/dev/null || git rev-parse HEAD)
@@ -88,6 +89,19 @@ take_lock() {
     done
     trap 'rmdir "$LOCK_FILE.d"' EXIT
   fi
+}
+
+# On a copy of the commit, so a refused stack never reaches the checkout or a rollback.
+# The commit brings its own check, as it brings its own deploy.sh.
+check_dev_stack() {
+  local sha=$1 copy status=0
+  git cat-file -e "$sha:dev/check.py" 2>/dev/null ||
+    die "commit $sha has no dev/check.py, so its dev stack cannot be checked"
+  copy=$(mktemp -d)
+  { git archive "$sha" | tar -x -C "$copy"; } && python3 "$copy/dev/check.py" "$copy/$COMPOSE_FILE_REL" || status=$?
+  rm -rf "$copy"
+  (( status == 0 )) || die "commit $sha fails dev/check.py (reasons above), so it cannot deploy to dev"
+  log "dev check passed"
 }
 
 require_clean_tree() {
