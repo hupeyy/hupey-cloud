@@ -12,3 +12,5 @@ authentik/certs
 *.log
 mealie-data
 gym-data
+.env.*
+!.env.example

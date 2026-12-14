@@ -7,7 +7,7 @@ services:
     container_name: terraria
     restart: unless-stopped
     env_file:
-      - secrets/.env
+      - .env
     stdin_open: true
     tty: true
     ports:
