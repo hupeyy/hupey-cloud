@@ -1,11 +1,14 @@
 # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
 # Dev applications: own client ids and secrets, so a dev sign-in never gets a prod token.
+# Both entries skip while AUTH_AUTHENTIK_DEV_SECRET is empty, so no client gets a blank secret.
 version: 1
 metadata:
   name: hupey.cloud dev applications
 entries:
   - model: authentik_providers_oauth2.oauth2provider
     id: dev-frontend-provider
+    conditions:
+      - !Env AUTH_AUTHENTIK_DEV_SECRET
     identifiers:
       name: hupey-cloud-frontend-dev
     attrs:
@@ -26,6 +29,8 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
   - model: authentik_core.application
+    conditions:
+      - !Env AUTH_AUTHENTIK_DEV_SECRET
     identifiers:
       slug: hupey-cloud-dev
     attrs:
