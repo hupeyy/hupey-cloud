@@ -4,7 +4,7 @@ services:
     image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
     labels:
       cloud.name: Pi-hole
-      cloud.url: http://192.168.1.235:8081/admin
+      cloud.url: http://100.75.91.82:8081/admin
     env_file:
       - secrets/.env
     environment:
@@ -20,7 +20,7 @@ services:
     ports:
       - "53:53/tcp"
       - "53:53/udp"
-      - "8081:80" 
+      - "100.75.91.82:8081:80"
 
 networks:
   hupey_net:
