@@ -1,0 +1,10 @@
+# <app folder under apps/> <data path in the checkout>
+# Before a prod deploy that changes apps/<app>/, deploy.sh snapshots these paths to
+# the local restic repo. Authentik also gets a pg_dump; its raw database files do not.
+mealie mealie-data
+opengym gym-data
+pihole etc-pihole
+pihole etc-dnsmasq.d
+nginx nginx/conf.d
+nginx certbot/conf
+authentik authentik/data

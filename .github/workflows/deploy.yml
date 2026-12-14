@@ -1,0 +1,109 @@
+name: deploy
+
+# Push to dev deploys the dev stack; push to main deploys prod. Both run on the Pi
+# through deploy.sh, reached over an ephemeral Tailscale node (tag:ci) and a deploy
+# key that can only run "deploy <env> <sha>". No schedule: on purpose.
+on:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+# One run per branch at a time; a newer push waits instead of cancelling a deploy.
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/hupey-cloud-frontend
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    # A cold npm ci plus build takes about 6 minutes; a cached one about 2.
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tag is the git tree id of frontend/, not the commit sha: a dev -> main
+      # merge makes a new commit with the same frontend tree, and reuses the image.
+      - id: tag
+        run: echo "tag=$(git rev-parse HEAD:frontend)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: exists
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if docker manifest inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Reusing $IMAGE:$TAG"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_REF_NAME" = main ]; then
+              echo "::warning::No image for this frontend tree yet, so main builds it. A change that skipped dev?"
+            fi
+          fi
+
+      - if: steps.exists.outputs.found == 'false'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - if: steps.exists.outputs.found == 'false'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+            ${{ env.IMAGE }}:commit-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    # deploy.sh takes 1 to 3 minutes; a rollback runs it twice. Lock wait is up to 5.
+    timeout-minutes: 15
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    steps:
+      - name: Join the tailnet as an ephemeral tag:ci node
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ vars.PI_SSH_HOST }}
+
+      - name: Run deploy.sh on the Pi
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          PI_HOST_KEY: ${{ vars.PI_HOST_KEY }}
+          PI_SSH_HOST: ${{ vars.PI_SSH_HOST }}
+          TARGET_ENV: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '[%s]:2222 %s\n' "$PI_SSH_HOST" "$PI_HOST_KEY" > ~/.ssh/known_hosts
+          # Port 2222 is plain OpenSSH. Tailscale SSH owns port 22 on the Pi and
+          # would skip the forced command in authorized_keys.
+          ssh -p 2222 -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            "deploy@$PI_SSH_HOST" "deploy $TARGET_ENV $GITHUB_SHA"
