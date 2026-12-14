@@ -11,7 +11,8 @@ On the Pi, `deploy/ssh-gate` is the forced command of that key. It accepts only
 ## What deploy.sh does
 
 1. Takes one lock for both envs (they share nginx), and refuses a dirty checkout or a
-   commit that is not on `origin/main` (prod) or `origin/dev` (dev).
+   commit that is not on `origin/main` (prod) or `origin/dev` (dev). Dev only: runs the
+   last deployed `dev/check.py` on a copy of the new commit and refuses it when the check fails.
 2. Prod only: snapshots every path in `deploy/snapshot-paths.txt` (read from the new
    commit), plus a `pg_dump` of Authentik, to the local restic repo, tag `pre-<sha12>`.
    No restic config means no prod deploy. Mealie's SQLite file and the game worlds are
@@ -52,6 +53,7 @@ and merge through GitHub, not on the Pi: a dirty checkout stops the next deploy.
 
 ```sh
 # Run from ~/hupey-cloud after this branch is merged and pulled.
+sudo apt install -y python3-yaml   # dev deploys run dev/check.py
 sudo adduser --system --group --shell /bin/bash --home /home/deploy deploy
 sudo install -o root -g root -m 755 deploy/ssh-gate /usr/local/bin/hupey-deploy-gate
 echo 'deploy ALL=(hupi) NOPASSWD: /home/hupi/hupey-cloud/deploy.sh, /home/hupi/hupey-cloud-dev/deploy.sh' |

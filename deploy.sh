@@ -21,6 +21,7 @@ main() {
     die "commit $sha is not on origin/$BRANCH, so it cannot deploy to $env"
   git cat-file -e "$sha:$COMPOSE_FILE_REL" 2>/dev/null ||
     die "commit $sha has no $COMPOSE_FILE_REL, so there is no $env stack to deploy"
+  [[ $env == dev ]] && check_dev_stack_on_copy "$sha"
 
   local last_good
   last_good=$(cat "$STATE_DIR/last-good" 2>/dev/null || git rev-parse HEAD)
@@ -88,6 +89,26 @@ take_lock() {
     done
     trap 'rmdir "$LOCK_FILE.d"' EXIT
   fi
+}
+
+# On a copy, so a refused stack never reaches the checkout or a rollback. The check itself comes
+# from the checkout (the last deployed commit), like deploy.sh, so a commit cannot loosen its own check.
+check_dev_stack_on_copy() {
+  local sha=$1 copy=$STATE_DIR/check-copy check=dev/check.py rc=0
+  git cat-file -e "HEAD:$check" 2>/dev/null ||
+    die "$CHECKOUT has no $check at HEAD, so the dev stack cannot be checked"
+  python3 -I -c 'import yaml' 2>/dev/null ||
+    die "python3 with PyYAML is missing on this host (apt install python3-yaml)"
+  rm -rf "$copy" && mkdir -p "$copy"
+  { git archive "$sha" | tar -x -C "$copy"; } || { rm -rf "$copy"; die "could not extract $sha to check it"; }
+  # rm first: the commit's dev/check.py may be a symlink, and > would write through it.
+  rm -rf "${copy:?}/$check"
+  git show "HEAD:$check" > "$copy/$check"
+  # -I: a dev/yaml.py in the commit cannot stand in for PyYAML.
+  python3 -I "$copy/$check" "$copy/$COMPOSE_FILE_REL" || rc=$?
+  rm -rf "$copy"
+  (( rc == 0 )) || die "commit $sha fails $check (reasons above), so it cannot deploy to dev"
+  log "dev check passed"
 }
 
 require_clean_tree() {

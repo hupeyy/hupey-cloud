@@ -15,8 +15,11 @@ network can open it (D-363).
   `ports`, `cap_add`, `devices`, `network_mode`, `volumes_from`, `scale`, ...), no `env_file` or
   `extends` in any included file, names and aliases with `dev-`, `hupey_dev_network` or the
   project's own networks and volumes, binds under `./dev-data`, and 1 GB of `mem_limit`.
-  `dev/check-cases.sh` proves each rule. Run `dev/check.py` by hand before a dev push: deploy does
-  not run it yet.
+  `dev/check-cases.sh` proves each rule. Every dev deploy runs `dev/check.py` on a copy of the new
+  commit first and stops there when it fails. The deploy uses the check from the last deployed
+  commit, so a change to `dev/check.py` applies from the deploy after it. Run `dev/check.py` by hand
+  before a dev push to find out sooner. Binds must be relative (`./dev-data/...`): the deploy checks
+  a copy in another folder.
 - **Data:** bind mounts go under `./dev-data/<app>` in the dev worktree, never prod folders.
 - **Sign-in:** `authentik/blueprints/hupey-cloud-dev.yaml` makes a separate client
   (`hupey-cloud-frontend-dev`). Its secret is `AUTH_AUTHENTIK_DEV_SECRET` in prod secrets (the
