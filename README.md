@@ -17,8 +17,10 @@ Docker and sshd have started. Without this setting Pi-hole does not start at boo
 goes down with it. `ops/host/test-boot-bind` passes with the file; move the file away to see the
 boot failure.
 
+The deploy setup writes the same file with the same value, so a Pi that ran it already has it.
+
 ```sh
-sudo install -m 644 ops/host/60-hupey-nonlocal-bind.conf /etc/sysctl.d/
-sudo sysctl -p /etc/sysctl.d/60-hupey-nonlocal-bind.conf
+sudo install -m 644 ops/host/60-hupey-deploy.conf /etc/sysctl.d/
+sudo sysctl -p /etc/sysctl.d/60-hupey-deploy.conf
 cat /proc/sys/net/ipv4/ip_nonlocal_bind   # expect 1
 ```

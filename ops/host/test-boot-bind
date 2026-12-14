@@ -3,7 +3,7 @@
 # Runs on any machine with Docker. Usage: ops/host/test-boot-bind [docker version]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-conf="$root/ops/host/60-hupey-nonlocal-bind.conf"
+conf="$root/ops/host/60-hupey-deploy.conf"
 addr=100.75.91.82
 box=hupey-boot-bind-test
 trap 'docker rm -f "$box" >/dev/null 2>&1 || true' EXIT
