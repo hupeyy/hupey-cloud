@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: ops/backup/backup.sh <tag>
 # Takes consistent copies of the live databases into a staging folder, then one restic snapshot.
+# Tag "weekly" then keeps 8 weekly and 6 monthly "weekly" snapshots (D-388); other tags are never pruned.
 set -euo pipefail
 tag=${1:?usage: backup.sh <tag>}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,4 +32,8 @@ RESTIC_MOUNTS="-v $root:/src/hupey-cloud:ro -v $HOME/terraria-worlds:/src/terrar
   --exclude node_modules --exclude .svelte-kit --exclude /src/hupey-cloud/frontend/build \
   --exclude venv --exclude '*.log' --exclude '*.log.*'
 
+
+if [ "$tag" = weekly ]; then
+  "$restic" forget --tag weekly --keep-weekly 8 --keep-monthly 6 --prune
+fi
 rm -rf "${staging:?}"/*
