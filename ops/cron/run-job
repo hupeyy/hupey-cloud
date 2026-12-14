@@ -1,0 +1,21 @@
+#!/bin/bash
+# Usage: ops/cron/run-job <job> <timeout> <command...>
+# Runs a scheduled job with a time limit and logs to ~/.local/state/hupey-cloud/<job>.log.
+# A failure, including a timeout, sends one ntfy alert. No retries.
+set -uo pipefail
+job=$1 limit=$2; shift 2
+here=$(cd "$(dirname "$0")" && pwd)
+state=$HOME/.local/state/hupey-cloud
+mkdir -p "$state"
+log=$state/$job.log
+echo "[$(date -Is)] start" >> "$log"
+timeout "$limit" "$@" >> "$log" 2>&1
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  echo "[$(date -Is)] ok" >> "$log"
+  exit 0
+fi
+[ "$rc" -eq 124 ] && result="timed out after $limit" || result="failed"
+echo "[$(date -Is)] $result (exit $rc)" >> "$log"
+"$here/notify" "$job $result" >> "$log" 2>&1 || echo "[$(date -Is)] alert could not be sent" >> "$log"
+exit "$rc"

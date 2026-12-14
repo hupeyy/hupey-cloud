@@ -1,0 +1,12 @@
+# Data that deploy.sh snapshots to the local restic repo before every prod deploy.
+# One path per line: relative to the checkout, absolute, or starting with ~/.
+# Authentik also gets a pg_dump; SQLite and game worlds are copied live (see README).
+mealie-data
+gym-data
+etc-pihole
+etc-dnsmasq.d
+nginx/conf.d
+certbot/conf
+authentik/data
+mc-data
+~/terraria-worlds

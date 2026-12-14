@@ -1,0 +1,2 @@
+# One URL per line. deploy.sh needs a 2xx or 3xx from each after every dev deploy.
+https://dev.hupey.cloud/

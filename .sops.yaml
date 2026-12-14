@@ -1,0 +1,4 @@
+# Secrets are encrypted to the Pi's age key (~/.config/sops/age/keys.txt there; a copy is in Alex's password manager).
+creation_rules:
+  - path_regex: secrets/.*\.sops\.env$
+    age: age1s8qj8qekghluzfcw5yasldpl7ehkl7crpw9cuw8l5eh3meskxc3sh3gpe6

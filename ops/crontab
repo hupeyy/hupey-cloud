@@ -1,0 +1,15 @@
+# hupey-cloud scheduled jobs on the Pi (local time, America/New_York).
+# Install or update with: crontab ~/hupey-cloud/ops/crontab   (replaces the whole user crontab)
+#
+# backup      Sunday 20:00. Owner: Alex (D-369, weekly to the Mac). 4-5 runs a month, about 5-10 min each.
+#             Timeout 30 min. No retries. Failure or timeout sends an ntfy alert.
+# certs       Monday 03:00. Certificate renewal and nginx reload. 4-5 runs a month, under 1 min each.
+#             Timeout 10 min. Failure or timeout sends an ntfy alert.
+# backup-age  Monday 03:15. Alerts when the last good backup is older than 8 days (a backup that never ran).
+#             Timeout 1 min.
+# A job cannot alert when the Pi is off; backup-age catches a missed Sunday on the next Monday.
+SHELL=/bin/bash
+PATH=/home/hupi/.local/bin:/usr/local/bin:/usr/bin:/bin
+0 20 * * 0 /home/hupi/hupey-cloud/ops/cron/run-job backup 30m /home/hupi/hupey-cloud/ops/backup/backup.sh weekly
+0 3 * * 1 /home/hupi/hupey-cloud/ops/cron/run-job certs 10m /home/hupi/hupey-cloud/renew-certs.sh
+15 3 * * 1 /home/hupi/hupey-cloud/ops/cron/run-job backup-age 1m /home/hupi/hupey-cloud/ops/cron/check-backup-age
