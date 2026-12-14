@@ -1,6 +1,5 @@
 services:
-  # dev.hupey.cloud. Names carry dev- because they share hupey_network with prod,
-  # where a second "frontend" would answer for the prod one.
+  # dev- prefix: nginx sits on both networks, so a second "frontend" would answer for prod's.
   dev-frontend:
     image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag (tree id of frontend/) required; deploy.sh sets it}
     restart: unless-stopped
@@ -12,34 +11,17 @@ services:
       AUTH_AUTHENTIK_ID: hupey-cloud-frontend-dev
       AUTH_AUTHENTIK_SECRET: ${AUTH_AUTHENTIK_SECRET:?}
       AUTH_AUTHENTIK_ISSUER: https://auth.hupey.cloud/application/o/hupey-cloud-dev/
-      DOCKER_API: http://dev-docker-proxy:2375
-      # No Mealie token: the recipe importer fails closed and cannot write to prod recipes
+      # No Mealie token: the recipe importer fails closed
       MEALIE_API_TOKEN: ""
-      MEALIE_URL: https://recipes.hupey.cloud
-    extra_hosts:
-      - "auth.hupey.cloud:host-gateway"
     labels:
       cloud.name: dev.hupey.cloud
       cloud.url: https://dev.hupey.cloud
     networks:
-      - hupey_net
-      - dev_docker_api
+      - hupey_dev_net
 
-  dev-docker-proxy:
-    image: tecnativa/docker-socket-proxy:v0.5.0
-    restart: unless-stopped
-    mem_limit: 32m
-    environment:
-      CONTAINERS: 1
-      POST: 0
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - dev_docker_api
-
+# No Docker socket and no prod network: dev code cannot read prod containers' env or reach
+# prod services. The containers page shows "Could not reach Docker." on dev.
 networks:
-  hupey_net:
+  hupey_dev_net:
     external: true
-    name: hupey_network
-  dev_docker_api:
-    internal: true
+    name: hupey_dev_network

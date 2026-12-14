@@ -8,6 +8,11 @@
   "prConcurrentLimit": 5,
   "packageRules": [
     {
+      "description": "docker:disableMajor covers images only; other majors wait for a tick on the dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Pi-hole carries home DNS, so its update restarts DNS for ~15 s: merge at a quiet hour",
       "matchPackageNames": ["pihole/pihole"],
       "labels": ["dns-blip"]
