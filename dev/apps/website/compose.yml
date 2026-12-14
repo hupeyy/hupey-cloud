@@ -2,7 +2,7 @@ services:
   # dev.hupey.cloud. Names carry dev- because they share hupey_network with prod,
   # where a second "frontend" would answer for the prod one.
   dev-frontend:
-    image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag (commit sha) required}
+    image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag (tree id of frontend/) required; deploy.sh sets it}
     restart: unless-stopped
     mem_limit: 384m
     environment:
