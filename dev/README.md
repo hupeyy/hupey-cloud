@@ -11,8 +11,9 @@ network can open it (D-363).
 - **Names:** dev services start with `dev-`. nginx sees both networks, and a second `frontend`
   would answer for the prod one.
 - **Budget:** each service sets `mem_limit`, 1 GB in total.
-- **Check:** `dev/check.sh` fails on a missing `mem_limit`, over 1 GB, the prod network, or the
-  Docker socket.
+- **Check:** `dev/check.sh` fails on a missing `mem_limit`, over 1 GB, a name or alias without
+  `dev-`, any external network but `hupey_dev_network`, host or container sharing
+  (`network_mode`, `pid`, `ipc`, `privileged`), or a bind mount outside `./dev-data`.
 - **Data:** bind mounts go under `./dev-data/<app>` in the dev worktree, never prod folders.
 - **Sign-in:** `authentik/blueprints/hupey-cloud-dev.yaml` makes a separate client
   (`hupey-cloud-frontend-dev`). Its secret is `AUTH_AUTHENTIK_DEV_SECRET` in prod secrets (the
