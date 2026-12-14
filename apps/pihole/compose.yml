@@ -20,7 +20,7 @@ services:
     ports:
       - "53:53/tcp"
       - "53:53/udp"
-      # Starts at boot only with the host setup in the top-level README.
+      # Needs net.ipv4.ip_nonlocal_bind=1 (README: Host setup).
       - "100.75.91.82:8081:80"
 
 networks:

@@ -1,7 +1,5 @@
 #!/bin/bash
 # Boot order on the Pi: Docker starts Pi-hole before Tailscale has 100.75.91.82.
-# Applies this repo's sysctl file in a throwaway docker:<pi version>-dind, publishes
-# a port on that address, adds the address afterwards, and expects an HTTP answer.
 # Runs on any machine with Docker. Usage: ops/host/test-boot-bind [docker version]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -12,6 +10,7 @@ trap 'docker rm -f "$box" >/dev/null 2>&1 || true' EXIT
 
 docker run -d --privileged --name "$box" "docker:${1:-29.6.0}-dind" >/dev/null
 for _ in $(seq 1 60); do docker exec "$box" docker info >/dev/null 2>&1 && break; sleep 1; done
+docker exec "$box" docker info >/dev/null 2>&1 || { echo "FAIL: dockerd in $box not ready"; exit 1; }
 docker exec "$box" docker pull -q busybox:1.37 >/dev/null
 
 # Missing file: the kernel default (0) stays, as on a fresh Pi.

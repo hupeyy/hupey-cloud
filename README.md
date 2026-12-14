@@ -14,7 +14,8 @@ copy in Alex's password manager) can read them. `.env.example` lists the names.
 
 Pi-hole's admin port and the deploy sshd listen on the Tailscale address, which appears only after
 Docker and sshd have started. Without this setting Pi-hole does not start at boot, and home DNS
-goes down with it. `ops/host/test-boot-bind` shows both cases on any machine with Docker.
+goes down with it. `ops/host/test-boot-bind` passes with the file; move the file away to see the
+boot failure.
 
 ```sh
 sudo install -m 644 ops/host/60-hupey-nonlocal-bind.conf /etc/sysctl.d/
