@@ -1,0 +1,6 @@
+# Dev stack beside prod: see dev/README.md (isolation, budget, adding an app).
+name: hupey-cloud-dev
+
+include:
+  - path: apps/website/compose.yml
+    project_directory: ..

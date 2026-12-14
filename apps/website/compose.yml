@@ -1,6 +1,7 @@
 services:
   frontend:
-    build: ./frontend
+    # Built by .github/workflows/deploy.yml; deploy.sh writes FRONTEND_TAG to .env.
+    image: ghcr.io/hupeyy/hupey-cloud-frontend:${FRONTEND_TAG:?image tag required; deploy.sh sets it}
     restart: unless-stopped
     environment:
       ORIGIN: https://hupey.cloud

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Forced command for the GitHub deploy key (deploy user, authorized_keys command=).
+# Allows only "deploy <prod|dev> <sha>" and runs that env's deploy.sh as hupi.
+# Installed root-owned at /usr/local/bin/hupey-deploy-gate; see deploy/README.md.
+set -euo pipefail
+if [[ ${SSH_ORIGINAL_COMMAND:-} =~ ^deploy\ (prod|dev)\ ([0-9a-f]{40})$ ]]; then
+  env=${BASH_REMATCH[1]} sha=${BASH_REMATCH[2]}
+else
+  echo "refused: expected 'deploy <prod|dev> <40-char sha>'" >&2
+  exit 2
+fi
+case $env in
+  prod) script=/home/hupi/hupey-cloud/deploy.sh ;;
+  dev) script=/home/hupi/hupey-cloud-dev/deploy.sh ;;
+esac
+exec sudo -n -H -u hupi "$script" "$env" "$sha"
