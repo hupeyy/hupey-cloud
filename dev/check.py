@@ -14,6 +14,7 @@ import yaml
 
 DEV = Path(__file__).resolve().parent
 DATA_DIR = f"{DEV.parent}/dev-data/"
+APPS_PROXY_DIR = f"{DEV}/apps-proxy/"
 BUDGET = 1024**3
 MIB = 1024**2
 TOP_KEYS = {"name", "services", "networks", "volumes"}
@@ -60,7 +61,10 @@ def render(path, sources):
 def mount_outside(mount):
     if mount["type"] == "bind":
         source = mount["source"]
-        return not source.startswith(DATA_DIR) or "/../" in source
+        if "/../" in source or source.endswith("/.."):
+            return True
+        apps_proxy = (source + "/").startswith(APPS_PROXY_DIR) and mount.get("read_only")
+        return not (source.startswith(DATA_DIR) or apps_proxy)
     return mount["type"] not in ("volume", "tmpfs")
 
 
@@ -83,7 +87,7 @@ def config_problems(config):
             if label and not label.startswith("dev-")
         ]
         if any(mount_outside(m) for m in service.get("volumes") or []):
-            problems.append(f"{name}: mount outside {DATA_DIR} or a dev volume")
+            problems.append(f"{name}: mount outside {DATA_DIR}, a read-only {APPS_PROXY_DIR} or a dev volume")
     problems += [
         f"network {key} ({net.get('name')}) is not hupey_dev_network or the project's own"
         for key, net in (config.get("networks") or {}).items()

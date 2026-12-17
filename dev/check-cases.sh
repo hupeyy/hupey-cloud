@@ -77,6 +77,18 @@ check fail "docker socket bind"      "$limit
     volumes: [\"/run/docker.sock:/s\"]"
 check fail "dev-data escape"         "$limit
     volumes: [\"$data/../secrets:/s\"]"
+check pass "apps-proxy read-only"    "$limit
+    volumes: [\"$dev/apps-proxy:/etc/nginx/conf.d:ro\"]"
+check fail "apps-proxy writable"     "$limit
+    volumes: [\"$dev/apps-proxy:/etc/nginx/conf.d\"]"
+check fail "other dev/ path ro"      "$limit
+    volumes: [\"$dev:/d:ro\"]"
+check fail "apps-proxy name prefix"  "$limit
+    volumes: [\"$dev/apps-proxy-x:/d:ro\"]"
+check fail "apps-proxy escape"       "$limit
+    volumes: [\"$dev/apps-proxy/../../secrets:/s:ro\"]"
+check fail "apps-proxy parent"       "$limit
+    volumes: [\"$dev/apps-proxy/..:/d:ro\"]"
 check fail "external volume"         "$limit
     volumes: [\"pv:/d\"]" 'volumes:
   pv: {external: true, name: hupey-cloud_data}'
