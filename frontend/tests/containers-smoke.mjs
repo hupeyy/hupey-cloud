@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { contrastProblems } from './lib/contrast.mjs';
+import { frame } from './lib/docker-frame.mjs';
 
 const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
@@ -17,17 +18,10 @@ const FAKE = [
 	{ name: 'mealie', service: 'mealie', state: 'running', mem: 380 * MB },
 	{ name: 'nginx', service: 'nginx', state: 'running', mem: 12 * MB },
 	{ name: 'certbot', service: 'certbot', state: 'exited', mem: null, exitCode: 0 },
-	{ name: 'gone', service: 'gym-api', state: 'running', mem: 140 * MB }
+	{ name: 'gone', service: 'gym-api', state: 'running', mem: 140 * MB },
+	{ name: 'stray', service: 'stray', state: 'running', health: 'unhealthy', mem: 20 * MB }
 ];
 const LOG = Array.from({ length: 150 }, (_, i) => `\u001b[32mline ${i + 1}\u001b[0m`).join('\n');
-
-function framed(text) {
-	const body = Buffer.from(`${text}\n`);
-	const head = Buffer.alloc(8);
-	head[0] = 1;
-	head.writeUInt32BE(body.length, 4);
-	return Buffer.concat([head, body]);
-}
 
 const docker = createServer((req, res) => {
 	const url = new URL(req.url, 'http://docker');
@@ -40,7 +34,7 @@ const docker = createServer((req, res) => {
 				Image: `${c.name}:latest`,
 				State: c.state,
 				Status: c.state === 'running' ? 'Up 2 days' : `Exited (${c.exitCode}) 3 hours ago`,
-				Labels: { 'com.docker.compose.service': c.service }
+				Labels: { 'com.docker.compose.service': c.service, 'cloud.name': `${c.name} label` }
 			}))
 		);
 	}
@@ -51,7 +45,12 @@ const docker = createServer((req, res) => {
 		const running = c.state === 'running';
 		return json({
 			RestartCount: 0,
-			State: { Running: running, StartedAt: started, ExitCode: c.exitCode ?? 0 }
+			State: {
+				Running: running,
+				StartedAt: started,
+				ExitCode: c.exitCode ?? 0,
+				...(c.health && { Health: { Status: c.health } })
+			}
 		});
 	}
 	if (what === 'stats') {
@@ -63,9 +62,9 @@ const docker = createServer((req, res) => {
 	}
 	if (what === 'logs') {
 		if (c.name === 'gone') return ((res.statusCode = 404), json({ message: 'No such container' }));
-		if (c.name === 'nginx') return setTimeout(() => res.end(framed('slow nginx line')), 1_000);
+		if (c.name === 'nginx') return setTimeout(() => res.end(frame(1, 'slow nginx line\n')), 1_000);
 		const tail = Number(url.searchParams.get('tail'));
-		return res.end(framed(LOG.split('\n').slice(-tail).join('\n')));
+		return res.end(frame(1, `${LOG.split('\n').slice(-tail).join('\n')}\n`));
 	}
 	res.statusCode = 404;
 	res.end();
@@ -130,7 +129,16 @@ try {
 		await admin.getByRole('heading', { level: 1, name: 'Containers' }).waitFor();
 		assert.equal(await admin.locator('.hb').count(), 1);
 		const rows = await admin.locator('tbody tr').allInnerTexts();
-		assert.equal(rows.length, 4);
+		assert.equal(rows.length, 5);
+		assert.match(rows.at(-1), /^other\s+stray/, 'app-less rows sort last');
+		assert.match(
+			rows.find((r) => r.includes('stray')),
+			/unhealthy/
+		);
+		assert.equal(
+			await admin.locator('tbody tr', { hasText: 'stray' }).locator('.sq.bad').count(),
+			1
+		);
 		const mealie = rows.find((r) => r.includes('mealie'));
 		assert.match(mealie, /running/);
 		assert.match(mealie, /2d 5h/);
@@ -142,9 +150,10 @@ try {
 		await admin.getByRole('img', { name: 'nginx is locked' }).waitFor();
 		assert.equal(await admin.getByRole('img', { name: 'mealie is locked' }).count(), 0);
 		const tiles = await admin.locator('.tile').allInnerTexts();
-		assert.match(tiles[0], /3 \/ 4/);
+		assert.match(tiles[0], /4 \/ 5/);
 		assert.match(tiles[0], /3 apps/);
-		assert.match(tiles[2], /certbot exited/);
+		assert.match(tiles[2], /2 to check/);
+		assert.match(tiles[2], /certbot exited \(0\), stray unhealthy/);
 		await looksRight(admin, 'desktop containers');
 		if (shots) await admin.screenshot({ path: `${shots}/containers.png`, fullPage: true });
 	});
@@ -190,6 +199,21 @@ try {
 		await admin.goto(`${base}/containers`);
 		await admin.getByRole('button', { name: 'Logs for gone' }).click();
 		await admin.getByText('That container is gone.').waitFor();
+	});
+
+	await check('admin: Logs after the session ends says to sign in again', async () => {
+		const ctx = admin.context();
+		await admin.goto(`${base}/containers`);
+		await ctx.addCookies([{ name: 'dev_auth', value: 'none', url: base }]);
+		try {
+			await admin.getByRole('button', { name: 'Logs for mealie' }).click();
+			await admin
+				.locator('.logs')
+				.getByText(/sign in/i)
+				.waitFor({ timeout: 5_000 });
+		} finally {
+			await ctx.clearCookies();
+		}
 	});
 
 	await check('logs endpoint: text, no-store, refuses a name that changes the path', async () => {

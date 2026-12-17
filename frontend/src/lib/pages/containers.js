@@ -35,13 +35,50 @@ export function uptime(startedAt, now = Date.now()) {
 	return `${minutes}m`;
 }
 
+export const LOG_LINES = 100;
+export const MEMORY_SCALE = 2 * 1024 ** 3;
+
+export const bytes = (n) =>
+	n == null
+		? '–'
+		: n >= 1024 ** 3
+			? `${(n / 1024 ** 3).toFixed(1)} GB`
+			: `${Math.round(n / 1024 ** 2)} MB`;
+
+// tone null means fine; 'bad' and 'wait' both need a look.
+export function rowStatus(c) {
+	if (c.state === 'exited' || c.state === 'dead') {
+		return { text: c.exitCode != null ? `${c.state} (${c.exitCode})` : c.state, tone: 'bad' };
+	}
+	if (c.state !== 'running') return { text: c.state, tone: 'wait' };
+	if (c.health === 'unhealthy') return { text: 'unhealthy', tone: 'bad' };
+	if (c.health === 'starting') return { text: 'starting', tone: 'wait' };
+	return { text: 'running', tone: null };
+}
+
+export function byApp(a, b) {
+	if ((a.app == null) !== (b.app == null)) return a.app == null ? 1 : -1;
+	return (a.app ?? '').localeCompare(b.app ?? '') || a.container.localeCompare(b.container);
+}
+
+export function logsError(status) {
+	if (status === 401) return 'Your session ended. Sign in again.';
+	if (status === 403) return 'Logs are for admins only.';
+	if (status === 404) return 'That container is gone.';
+	return 'Could not reach Docker.';
+}
+
 export function containerSummary(rows) {
+	const known = rows.filter((c) => c.memory != null);
 	return {
 		running: rows.filter((c) => c.state === 'running').length,
 		total: rows.length,
 		apps: new Set(rows.map((c) => c.app).filter(Boolean)).size,
-		memory: rows.reduce((sum, c) => sum + (c.memory ?? 0), 0),
-		toCheck: rows.filter((c) => c.state !== 'running').map((c) => `${c.name} ${c.state}`)
+		memory: known.length ? known.reduce((sum, c) => sum + c.memory, 0) : null,
+		toCheck: rows
+			.map((c) => ({ c, status: rowStatus(c) }))
+			.filter(({ status }) => status.tone)
+			.map(({ c, status }) => `${c.container} ${status.text}`)
 	};
 }
 
@@ -53,7 +90,7 @@ function isFramed(bytes) {
 
 export function demuxDockerLogs(bytes) {
 	const buf = Buffer.from(bytes);
-	if (!isFramed(buf)) return buf.length < 8 && buf[0] <= 2 ? '' : buf.toString('utf8');
+	if (!isFramed(buf)) return buf.toString('utf8');
 	const parts = [];
 	let at = 0;
 	while (at + 8 <= buf.length) {

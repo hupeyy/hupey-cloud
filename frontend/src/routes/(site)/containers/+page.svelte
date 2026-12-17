@@ -1,17 +1,20 @@
 <script>
 	import { tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { containerSummary, uptime } from '$lib/pages/containers.js';
+	import {
+		LOG_LINES,
+		MEMORY_SCALE,
+		bytes,
+		containerSummary,
+		logsError,
+		rowStatus,
+		uptime
+	} from '$lib/pages/containers.js';
 
 	let { data } = $props();
 
-	const MEMORY_SCALE = 2 * 1024 ** 3;
-	const rows = $derived(
-		data.containers.toSorted(
-			(a, b) => (a.app ?? '~').localeCompare(b.app ?? '~') || a.name.localeCompare(b.name)
-		)
-	);
-	const summary = $derived(containerSummary(rows));
+	const rows = $derived(data.containers.map((c) => ({ ...c, status: rowStatus(c) })));
+	const summary = $derived(containerSummary(data.containers));
 	const host = $derived(data.host);
 
 	let logs = $state(null);
@@ -24,16 +27,6 @@
 		return () => clearInterval(timer);
 	});
 
-	const bytes = (n) =>
-		n == null
-			? '–'
-			: n >= 1024 ** 3
-				? `${(n / 1024 ** 3).toFixed(1)} GB`
-				: `${Math.round(n / 1024 ** 2)} MB`;
-	const isDown = (c) => c.state === 'exited' || c.state === 'dead';
-	const stateText = (c) =>
-		isDown(c) && c.exitCode != null ? `${c.state} (${c.exitCode})` : c.state;
-
 	async function showLogs(c, button) {
 		opener = button;
 		logs = { name: c.container, text: null, error: null };
@@ -44,7 +37,7 @@
 			const body = await res.text();
 			if (logs?.name !== c.container) return;
 			if (res.ok) logs.text = body || '(no output)';
-			else logs.error = res.status === 404 ? 'That container is gone.' : 'Could not reach Docker.';
+			else logs.error = logsError(res.status);
 			await tick();
 			if (logsText) logsText.scrollTop = logsText.scrollHeight;
 		} catch {
@@ -120,14 +113,14 @@
 							<th scope="row">{c.app ?? 'other'}</th>
 							<td class="t-name"><code>{c.container}</code></td>
 							<td data-label="State">
-								<span class="st" class:bad={isDown(c)}>
+								<span class="st" class:bad={c.status.tone === 'bad'}>
 									<span
 										class="sq"
-										class:bad={isDown(c)}
-										class:wait={c.state === 'restarting' || c.health === 'starting'}
+										class:bad={c.status.tone === 'bad'}
+										class:wait={c.status.tone === 'wait'}
 										aria-hidden="true"
 									></span>
-									{stateText(c)}
+									{c.status.text}
 								</span>
 							</td>
 							<td data-label="Uptime">{uptime(c.startedAt) ?? '–'}</td>
@@ -193,7 +186,9 @@
 	{#if logs}
 		<section class="logs" aria-label="Logs for {logs.name}" tabindex="-1" bind:this={logsPanel}>
 			<div class="hero" style="align-items: center">
-				<h2 style="margin: 0; font-size: 18px">Logs: <code>{logs.name}</code>, last 100 lines</h2>
+				<h2 style="margin: 0; font-size: 18px">
+					Logs: <code>{logs.name}</code>, last {LOG_LINES} lines
+				</h2>
 				<button class="btn2" onclick={closeLogs}>Close</button>
 			</div>
 			{#if logs.error}

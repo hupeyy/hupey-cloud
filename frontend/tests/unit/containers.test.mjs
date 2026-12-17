@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+	byApp,
 	containerSummary,
 	demuxDockerLogs,
 	isContainerName,
 	isLocked,
 	lastLines,
+	logsError,
+	rowStatus,
 	uptime
 } from '../../src/lib/pages/containers.js';
+import { frame } from '../lib/docker-frame.mjs';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z');
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -46,21 +50,80 @@ test('isContainerName accepts Docker names and refuses anything that changes the
 	}
 });
 
+test('rowStatus gives one text and tone per container state', () => {
+	const cases = [
+		[
+			{ state: 'running', health: null },
+			{ text: 'running', tone: null }
+		],
+		[
+			{ state: 'running', health: 'healthy' },
+			{ text: 'running', tone: null }
+		],
+		[
+			{ state: 'running', health: 'unhealthy' },
+			{ text: 'unhealthy', tone: 'bad' }
+		],
+		[
+			{ state: 'running', health: 'starting' },
+			{ text: 'starting', tone: 'wait' }
+		],
+		[
+			{ state: 'exited', exitCode: 0 },
+			{ text: 'exited (0)', tone: 'bad' }
+		],
+		[
+			{ state: 'exited', exitCode: null },
+			{ text: 'exited', tone: 'bad' }
+		],
+		[
+			{ state: 'dead', exitCode: 137 },
+			{ text: 'dead (137)', tone: 'bad' }
+		],
+		[{ state: 'restarting' }, { text: 'restarting', tone: 'wait' }],
+		[{ state: 'paused' }, { text: 'paused', tone: 'wait' }],
+		[{ state: 'created' }, { text: 'created', tone: 'wait' }]
+	];
+	for (const [row, want] of cases) assert.deepEqual(rowStatus(row), want, JSON.stringify(row));
+});
+
 test('containerSummary counts running, apps, memory and what to check', () => {
 	const rows = [
-		{ name: 'mealie', app: 'mealie', state: 'running', memory: 100 },
-		{ name: 'mc', app: 'minecraft', state: 'running', memory: 300 },
-		{ name: 'certbot', app: 'nginx', state: 'exited', memory: null },
-		{ name: 'nginx', app: 'nginx', state: 'running', memory: null },
-		{ name: 'stray', app: null, state: 'restarting', memory: 5 }
+		{
+			name: 'Mealie',
+			container: 'mealie',
+			app: 'mealie',
+			state: 'running',
+			health: 'unhealthy',
+			memory: 100
+		},
+		{ name: 'Minecraft', container: 'mc', app: 'minecraft', state: 'running', memory: 300 },
+		{
+			name: 'certbot',
+			container: 'certbot',
+			app: 'nginx',
+			state: 'exited',
+			exitCode: 1,
+			memory: null
+		},
+		{ name: 'nginx', container: 'nginx', app: 'nginx', state: 'running', memory: null },
+		{ name: 'stray', container: 'stray', app: null, state: 'paused', memory: 5 }
 	];
 	assert.deepEqual(containerSummary(rows), {
 		running: 3,
 		total: 5,
 		apps: 3,
 		memory: 405,
-		toCheck: ['certbot exited', 'stray restarting']
+		toCheck: ['mealie unhealthy', 'certbot exited (1)', 'stray paused']
 	});
+});
+
+test('containerSummary memory is unknown when no container reports it', () => {
+	const rows = [
+		{ container: 'a', state: 'running', memory: null },
+		{ container: 'b', state: 'running', memory: null }
+	];
+	assert.equal(containerSummary(rows).memory, null);
 });
 
 test('containerSummary of no containers', () => {
@@ -68,19 +131,31 @@ test('containerSummary of no containers', () => {
 		running: 0,
 		total: 0,
 		apps: 0,
-		memory: 0,
+		memory: null,
 		toCheck: []
 	});
 });
 
-// Docker frames non-TTY logs: 1 byte stream, 3 zero bytes, 4 byte big-endian length, payload.
-function frame(stream, text) {
-	const body = Buffer.from(text, 'utf8');
-	const head = Buffer.alloc(8);
-	head[0] = stream;
-	head.writeUInt32BE(body.length, 4);
-	return Buffer.concat([head, body]);
-}
+test('byApp sorts by app, then container, with app-less rows last', () => {
+	const rows = [
+		{ app: null, container: 'stray' },
+		{ app: 'opengym', container: 'opengym-web' },
+		{ app: 'mealie', container: 'mealie' },
+		{ app: 'opengym', container: 'opengym-api' }
+	];
+	assert.deepEqual(
+		rows.toSorted(byApp).map((c) => c.container),
+		['mealie', 'opengym-api', 'opengym-web', 'stray']
+	);
+});
+
+test('logsError names the real cause of a failed logs request', () => {
+	assert.match(logsError(401), /sign in/i);
+	assert.match(logsError(403), /admin/i);
+	assert.equal(logsError(404), 'That container is gone.');
+	assert.equal(logsError(502), 'Could not reach Docker.');
+	assert.equal(logsError(500), 'Could not reach Docker.');
+});
 
 test('demuxDockerLogs joins stdout and stderr frames in order', () => {
 	const bytes = Buffer.concat([frame(1, 'one\n'), frame(2, 'two\n'), frame(1, 'three\n')]);
@@ -102,7 +177,10 @@ test('demuxDockerLogs stops at a cut-off last frame', () => {
 	const cut = frame(1, 'second line\n').subarray(0, 12);
 	assert.equal(demuxDockerLogs(Buffer.concat([frame(1, 'first\n'), cut])), 'first\n');
 	assert.equal(demuxDockerLogs(Buffer.alloc(0)), '');
-	assert.equal(demuxDockerLogs(Buffer.from([1, 0, 0])), '');
+});
+
+test('demuxDockerLogs keeps a short TTY log that starts with a low byte', () => {
+	assert.equal(demuxDockerLogs(Buffer.from([2, 0x68, 0x69])), '\x02hi');
 });
 
 test('lastLines keeps the last n lines and drops colour codes', () => {
