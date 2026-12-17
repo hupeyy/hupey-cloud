@@ -194,10 +194,18 @@ for (const theme of ['Light', 'Dark']) {
 			assert.equal(authentik, 1);
 			await looksRight('admin containers');
 			await shot(`${tag}-containers`);
+			const stopIcon = page.getByRole('button', { name: 'Stop mealie', exact: true });
+			assert.equal(
+				await stopIcon.evaluate((e) => getComputedStyle(e).backgroundColor),
+				'rgb(255, 45, 45)'
+			);
 			await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
 			await looksRight('stop confirm');
 			await page.getByRole('button', { name: 'Cancel' }).click();
 			await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
+			const red = 'rgb(255, 45, 45)';
+			const bgOf = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
+			assert.equal(await bgOf(page.getByRole('button', { name: 'Stop', exact: true })), red);
 			await page.getByRole('button', { name: 'Stop', exact: true }).click();
 			await page.getByText('Sample admin stopped mealie').waitFor();
 			await page.getByRole('button', { name: 'Start mealie', exact: true }).click();

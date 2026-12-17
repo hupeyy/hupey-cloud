@@ -1,6 +1,6 @@
 /* Hard blocks style for the /demo prototype: white, black, green, red, blue and yellow.
    Dark mode inverts it: black and white swap, red and green swap, yellow becomes purple and blue
-   becomes orange. Ink on the coloured blocks stays black. */
+   becomes orange. Stop stays red in both. Ink on the coloured blocks stays black. */
 .hb {
 	--fg: #000;
 	--bg: #fff;
@@ -12,6 +12,7 @@
 	--bad: #ff2d2d;
 	--info: #3b8bff;
 	--warn: #ffd60a;
+	--stop: #ff2d2d;
 	--focus: #3b8bff;
 	color-scheme: light;
 	--mono: 'Space Mono', ui-monospace, monospace;
@@ -529,8 +530,9 @@ li:last-child .mi {
 .ib:hover {
 	background: var(--ok);
 }
-.ib.warn {
-	background: var(--bad);
+.ib.warn,
+.btn.stop {
+	background: var(--stop);
 }
 .ib.lock {
 	border-color: transparent;

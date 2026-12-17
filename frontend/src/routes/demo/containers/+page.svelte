@@ -172,7 +172,7 @@
 								{#if confirming === c.name}
 									<div class="acts">
 										<span>Stop {c.name}?</span>
-										<button class="btn" onclick={() => stop(c)}>Stop</button>
+										<button class="btn stop" onclick={() => stop(c)}>Stop</button>
 										<button class="btn2" onclick={() => (confirming = null)}>Cancel</button>
 									</div>
 								{:else if busy[c.name]}
