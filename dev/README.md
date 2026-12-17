@@ -70,8 +70,7 @@ prod deploys it, `/apps/` goes to the dev website.
 | --- | --- |
 | Before the first dev deploy | Namecheap: A record `dev` → the home public IP (Let's Encrypt needs it for HTTP-01). |
 | After the dev site is on `main` | Expand the shared certificate with `dev.hupey.cloud` (the certbot command that `bin/new-app` prints). From then on the shared cert renews only while the `dev` A record exists. |
-| Before the first dev deploy | Pi-hole local DNS: `dev.hupey.cloud` → the Pi, so home and Tailscale clients reach it without hairpin NAT. Which address (LAN or Tailscale `100.75.91.82`) is a decision. |
 | Before the first dev deploy | Prod `.env` must hold `AUTH_AUTHENTIK_DEV_SECRET` (in prod secrets; deploy decrypts it). Without it Authentik still starts, but skips the dev client, and dev sign-in fails. |
 | Once | `git worktree add ~/hupey-cloud-dev dev` on the Pi. deploy.sh refuses dev until it exists. |
-| Each new `dev-<app>` host | The same Namecheap and Pi-hole records. |
+| Each new `dev-<app>` host | The same Namecheap record. Pi-hole needs none: `apps/pihole/compose.yml` answers every hupey.cloud name (LAN IP; `dev.hupey.cloud` and names under it get the Tailscale IP). |
 | Turning on Renovate (D-370) | Install the Mend Renovate GitHub app on `hupeyy/hupey-cloud` only. It runs Monday before 09:00. |
