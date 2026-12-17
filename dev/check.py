@@ -61,7 +61,8 @@ def render(path, sources):
 def mount_outside(mount):
     if mount["type"] == "bind":
         source = mount["source"]
-        if "/../" in source or source.endswith("/.."):
+        # A symlink or .. in the commit could point the bind anywhere on the host
+        if os.path.realpath(source) != source:
             return True
         apps_proxy = (source + "/").startswith(APPS_PROXY_DIR) and mount.get("read_only")
         return not (source.startswith(DATA_DIR) or apps_proxy)
