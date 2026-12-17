@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Must-pass and must-fail cases for dev/check.py. Each case adds one service to the real dev stack.
 set -euo pipefail
-dev=$(cd "$(dirname "$0")" && pwd)
-data=$(cd "$dev/.." && pwd)/dev-data
-tmp=$(mktemp -d)
+# On a copy of dev/, so a case can add a symlink. pwd -P: the macOS temp folder is behind a symlink.
+tmp=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/repo/dev-data"
+cp -R "$(dirname "$0")" "$tmp/repo/dev"
+dev=$tmp/repo/dev
+data=$tmp/repo/dev-data
 printf 'A=1\n' > "$tmp/case.env"
 printf 'services:\n  base:\n    image: alpine:3.20\n    env_file: [case.env]\n' > "$tmp/base.yml"
 bad=0
@@ -77,6 +80,25 @@ check fail "docker socket bind"      "$limit
     volumes: [\"/run/docker.sock:/s\"]"
 check fail "dev-data escape"         "$limit
     volumes: [\"$data/../secrets:/s\"]"
+check pass "apps-proxy read-only"    "$limit
+    volumes: [\"$dev/apps-proxy:/etc/nginx/conf.d:ro\"]"
+check fail "apps-proxy writable"     "$limit
+    volumes: [\"$dev/apps-proxy:/etc/nginx/conf.d\"]"
+check fail "other dev/ path ro"      "$limit
+    volumes: [\"$dev:/d:ro\"]"
+check fail "apps-proxy name prefix"  "$limit
+    volumes: [\"$dev/apps-proxy-x:/d:ro\"]"
+check fail "apps-proxy escape"       "$limit
+    volumes: [\"$dev/apps-proxy/../../secrets:/s:ro\"]"
+check fail "apps-proxy parent"       "$limit
+    volumes: [\"$dev/apps-proxy/..:/d:ro\"]"
+mkdir -p "$dev/apps-proxy"
+ln -s / "$dev/apps-proxy/host"
+check fail "apps-proxy symlink out"  "$limit
+    volumes: [\"$dev/apps-proxy/host/etc:/s:ro\"]"
+ln -s / "$data/host"
+check fail "dev-data symlink out"    "$limit
+    volumes: [\"$data/host/etc:/s\"]"
 check fail "external volume"         "$limit
     volumes: [\"pv:/d\"]" 'volumes:
   pv: {external: true, name: hupey-cloud_data}'
