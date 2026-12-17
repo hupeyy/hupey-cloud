@@ -35,6 +35,12 @@ services:
       BACKEND: gym-api
       PORT: 3000
       RESOLVER: 127.0.0.11
+    # The image checks every 5 min, so a recreated container stays "starting" past deploy.sh's 180 s wait.
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:80/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - hupey_net
 
