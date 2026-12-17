@@ -1,5 +1,6 @@
 /* Hard blocks style for the /demo prototype: white, black, green, red, blue and yellow.
-   Dark mode swaps --fg and --bg; ink on the coloured blocks stays black. */
+   Dark mode inverts it: black and white swap, red and green swap, yellow becomes purple and blue
+   becomes orange. Ink on the coloured blocks stays black. */
 .hb {
 	--fg: #000;
 	--bg: #fff;
@@ -642,6 +643,11 @@ li:last-child .mi {
 	--muted: #bdbdbd;
 	--hdr-hover: #d4d4d4;
 	--hdr-dim: #333;
+	--ok: #ff2d2d;
+	--bad: #22c55e;
+	--warn: #b98cff;
+	--info: #ff8a1f;
+	--focus: #ff8a1f;
 	color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -651,6 +657,11 @@ li:last-child .mi {
 		--muted: #bdbdbd;
 		--hdr-hover: #d4d4d4;
 		--hdr-dim: #333;
+		--ok: #ff2d2d;
+		--bad: #22c55e;
+		--warn: #b98cff;
+		--info: #ff8a1f;
+		--focus: #ff8a1f;
 		color-scheme: dark;
 	}
 }
