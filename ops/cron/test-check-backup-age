@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs check-backup-age on fake logs inside Debian trixie, the Pi's OS (its GNU date -d differs from macOS).
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+[ "${1:-}" = --inside ] ||
+  exec docker run --rm -v "$here:/cron:ro" debian:trixie-slim bash /cron/test-check-backup-age --inside
+
+fail=0
+check() { # check <case> <want exit> <want output> <log lines...>
+  local name=$1 want=$2 text=$3; shift 3
+  export HOME; HOME=$(mktemp -d)
+  if [ $# -gt 0 ]; then
+    mkdir -p "$HOME/.local/state/hupey-cloud"
+    printf '%s\n' "$@" > "$HOME/.local/state/hupey-cloud/backup.log"
+  fi
+  local out rc=0
+  out=$(/cron/check-backup-age 2>&1) || rc=$?
+  if [ "$rc" -ne "$want" ] || ! grep -qF -- "$text" <<<"$out"; then
+    echo "FAIL: $name: exit $rc, want $want; output: $out"; fail=1
+  fi
+}
+ago() { echo "[$(date -Is -d "@$(( $(date +%s) - $1 ))")] ok"; }
+h=3600; d=86400
+check "Sunday backup ran (7h old)"        0 "last good backup" "$(ago $((7*h)))"
+check "Sunday backup missed (7d 7h old)"  1 "last good backup" "$(ago $((7*d + 7*h)))"
+check "just over one week"                1 "last good backup" "$(ago $((7*d + 60)))"
+check "never ran: no log"                 1 "no successful backup logged"
+check "only failed runs"                  1 "no successful backup logged" "[2026-12-13T20:00:01-05:00] failed (exit 1)"
+[ "$fail" -eq 0 ] && echo "PASS: check-backup-age alerts on a missed week and on no backup"
+exit "$fail"
