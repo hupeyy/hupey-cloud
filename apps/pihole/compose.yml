@@ -9,6 +9,8 @@ services:
       TZ: 'America/New_York'
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?Pi-hole admin password required; an empty one turns the login off}
       FTLCONF_dns_listeningMode: "ALL"
+      # LAN IP for every name: the router has no NAT hairpin, so the public IP hangs at home.
+      FTLCONF_misc_dnsmasq_lines: "address=/hupey.cloud/192.168.1.235;address=/dev.hupey.cloud/100.75.91.82"
     volumes:
       - './etc-pihole:/etc/pihole'
       - './etc-dnsmasq.d:/etc/dnsmasq.d'
