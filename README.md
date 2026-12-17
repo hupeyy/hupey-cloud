@@ -12,6 +12,21 @@ copy in Alex's password manager) can read them. `.env.example` lists the names.
 - `ops/test-secret-scope` (needs Docker and jq) fails when a container gets a secret its compose file
   does not name. Run it by hand after editing an app's compose file.
 
+## Outside down-alert (Healthchecks.io)
+
+`ops/cron/heartbeat` runs every 5 minutes from `ops/crontab`. It pings a Healthchecks.io check, or
+the check's `/fail` URL when hupey.cloud does not answer on the Pi. Healthchecks.io emails and
+pushes to ntfy when a ping is a fail, or when no ping arrives for 15 minutes (Pi off, no network).
+Failures go to `~/.local/state/hupey-cloud/heartbeat.log`. `ops/cron/test-heartbeat` runs the cases
+with stub `sops` and `curl`; run it by hand after editing the script.
+
+Set it up in this order, or the job runs with no URL and the check reports the Pi as down:
+
+1. In Healthchecks.io, make a check with period 5 minutes and grace 10 minutes, and add the email
+   and ntfy integrations.
+2. `bin/secrets-edit prod`: add `HEALTHCHECKS_PING_URL` with the check's ping URL.
+3. `crontab ~/hupey-cloud/ops/crontab`, then confirm the check turns green within 5 minutes.
+
 ## Host setup (once, needs sudo)
 
 Pi-hole's admin port and the deploy sshd listen on the Tailscale address, which appears only after
