@@ -574,6 +574,8 @@
 }
 .hb .logs pre {
 	margin: 0;
+	max-height: 60vh;
+	overflow: auto;
 	font: 14px/1.6 var(--mono);
 	white-space: pre-wrap;
 }

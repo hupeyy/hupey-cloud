@@ -1,15 +1,32 @@
 import { env } from '$env/dynamic/private';
 import { appOf, healthOf } from '$lib/pages/apps.js';
 import { cachedFor } from '$lib/cache.js';
+import { demuxDockerLogs, isContainerName, isLocked, lastLines } from '$lib/pages/containers.js';
 
 // Lists containers through the read-only docker-socket-proxy.
 // Labels used: cloud.name, cloud.url (clickable link), cloud.address (copyable host:port).
 
-async function api(path) {
+async function request(path) {
 	if (!env.DOCKER_API) throw new Error('DOCKER_API is not set.');
 	const res = await fetch(`${env.DOCKER_API}${path}`, { signal: AbortSignal.timeout(5_000) });
-	if (!res.ok) throw new Error(`Docker API ${path} returned ${res.status}`);
-	return res.json();
+	if (!res.ok) {
+		throw Object.assign(new Error(`Docker API ${path} returned ${res.status}`), {
+			status: res.status
+		});
+	}
+	return res;
+}
+
+async function api(path) {
+	return (await request(path)).json();
+}
+
+export const LOG_LINES = 100;
+
+export async function containerLogs(name) {
+	if (!isContainerName(name)) throw new Error('Not a container name.');
+	const res = await request(`/containers/${name}/logs?stdout=1&stderr=1&tail=${LOG_LINES}`);
+	return lastLines(demuxDockerLogs(await res.arrayBuffer()), LOG_LINES);
 }
 
 // Health check status, restart count and start time
@@ -52,8 +69,12 @@ export async function listContainers() {
 						(c.Ports ?? []).filter((p) => p.PublicPort).map((p) => `${p.PublicPort}/${p.Type}`)
 					)
 				];
+				const service = labels['com.docker.compose.service'] ?? null;
 				return {
 					id: c.Id.slice(0, 12),
+					app: appOf(labels),
+					service,
+					locked: isLocked(service),
 					name: labels['cloud.name'] ?? c.Names[0].replace(/^\//, ''),
 					container: c.Names[0].replace(/^\//, ''),
 					image: c.Image,
