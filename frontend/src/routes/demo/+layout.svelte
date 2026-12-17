@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { signOut } from '@auth/sveltekit/client';
 	import { features } from '$lib/demo/features.js';
-	import './demo.css';
+	import '$lib/styles/hard-blocks.css';
 
 	let { children, data } = $props();
 	let menuOpen = $state(false);
@@ -100,7 +100,7 @@
 			<span class="av" class:admin={data.isAdmin} aria-hidden="true"
 				>{data.isAdmin ? 'SA' : 'SU'}</span
 			>
-			<span>{data.isAdmin ? 'Sample admin' : 'Sample user'}</span>
+			<span class="who-name">{data.isAdmin ? 'Sample admin' : 'Sample user'}</span>
 			<button class="nb sm" type="button" onclick={() => signOut({ redirectTo: '/' })}
 				>Sign out</button
 			>

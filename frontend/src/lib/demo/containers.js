@@ -1,3 +1,5 @@
+export { MEMORY_SCALE } from '../pages/containers.js';
+
 // Sample container data for the /demo prototype, shaped after compose.yml. Made up values.
 
 const MB = 1024 * 1024;
@@ -63,5 +65,4 @@ export const sampleLog = (name) =>
 		`[sample] ${name} health check ok`
 	].join('\n');
 
-export const MEMORY_SCALE = 2048 * MB;
 export const HOST_MEMORY = '8 GB';

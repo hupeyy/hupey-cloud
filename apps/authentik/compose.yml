@@ -21,9 +21,6 @@ services:
     image: ghcr.io/goauthentik/server:2026.8.3
     command: server
     restart: unless-stopped
-    labels:
-      cloud.name: Authentik
-      cloud.url: https://auth.hupey.cloud/if/admin/
     shm_size: 512mb
     depends_on:
       authentik-db:

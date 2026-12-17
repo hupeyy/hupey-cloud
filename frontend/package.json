@@ -12,7 +12,8 @@
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"format": "prettier --write .",
-		"lint": "prettier --check ."
+		"lint": "prettier --check .",
+		"test:unit": "node --test tests/unit/"
 	},
 	"devDependencies": {
 		"@lucide/svelte": "^0.517.0",

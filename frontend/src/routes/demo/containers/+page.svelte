@@ -1,4 +1,5 @@
 <script>
+	import { bytes } from '$lib/pages/containers.js';
 	import {
 		containers,
 		apps,
@@ -17,12 +18,6 @@
 	let busy = $state({});
 	let logsFor = $state(null);
 
-	const mb = (n) =>
-		n == null
-			? '–'
-			: n >= 1024 ** 3
-				? `${(n / 1024 ** 3).toFixed(1)} GB`
-				: `${Math.round(n / 1024 ** 2)} MB`;
 	const isDown = (c) => c.state === 'exited';
 	const running = $derived(rows.filter((c) => c.state === 'running').length);
 	const toCheck = $derived(rows.filter((c) => c.state !== 'running'));
@@ -114,7 +109,7 @@
 				<div>containers running, 9 apps</div>
 			</div>
 			<div class="tile info">
-				<div class="num">{mb(memUsed)}</div>
+				<div class="num">{bytes(memUsed)}</div>
 				<div>memory used of {HOST_MEMORY}</div>
 			</div>
 			<div class="tile" class:bad={toCheck.length}>
@@ -139,13 +134,13 @@
 					{#each rows as c (c.name)}
 						<tr>
 							<th scope="row">{c.app}</th>
-							<td>
+							<td class="t-name">
 								<div class="mem">
 									<code>{c.name}</code>
 									{#if c.update}<span class="upd">update available</span>{/if}
 								</div>
 							</td>
-							<td>
+							<td data-label="State">
 								<span class="st" class:bad={isDown(c)}>
 									<span
 										class="sq"
@@ -156,10 +151,10 @@
 									{isDown(c) ? 'exited (0)' : c.state}
 								</span>
 							</td>
-							<td>{c.up ?? '–'}</td>
-							<td>
+							<td data-label="Uptime">{c.up ?? '–'}</td>
+							<td class="t-mem" data-label="Memory">
 								<div class="mem">
-									<span>{mb(c.mem)}</span>
+									<span>{bytes(c.mem)}</span>
 									<span class="mem-track"
 										><span
 											class="bar-fill"
@@ -168,7 +163,7 @@
 									>
 								</div>
 							</td>
-							<td>
+							<td class="t-acts">
 								{#if confirming === c.name}
 									<div class="acts">
 										<span>Stop {c.name}?</span>
