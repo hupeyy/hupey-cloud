@@ -1,4 +1,4 @@
-/* Hard blocks style for the /demo prototype: white, black, green, red and blue.
+/* Hard blocks style for the /demo prototype: white, black, green, red, blue and yellow.
    Dark mode swaps --fg and --bg; ink on the coloured blocks stays black. */
 .hb {
 	--fg: #000;
@@ -10,6 +10,7 @@
 	--ok: #22c55e;
 	--bad: #ff2d2d;
 	--info: #3b8bff;
+	--warn: #ffd60a;
 	--focus: #3b8bff;
 	color-scheme: light;
 	--mono: 'Space Mono', ui-monospace, monospace;
@@ -251,7 +252,7 @@ li:last-child .mi {
 	text-transform: uppercase;
 }
 .pill.wait {
-	background: var(--info);
+	background: var(--warn);
 }
 .sq {
 	width: 12px;
@@ -266,7 +267,7 @@ li:last-child .mi {
 	outline: 2px solid var(--fg);
 }
 .sq.wait {
-	background: var(--info);
+	background: var(--warn);
 	outline: 2px solid var(--fg);
 	outline-offset: -2px;
 }
@@ -375,6 +376,7 @@ li:last-child .mi {
 }
 .copy {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	align-items: stretch;
 }
@@ -385,8 +387,9 @@ li:last-child .mi {
 	padding: 0 12px;
 	background: var(--fg);
 	color: var(--bg);
+	min-height: 44px;
 	font-size: 15px;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
 }
 .bars {
 	display: flex;
@@ -492,7 +495,7 @@ li:last-child .mi {
 	align-self: flex-start;
 	padding: 0 6px;
 	border: 2px solid var(--fg);
-	background: var(--info);
+	background: var(--warn);
 	font: 700 11px var(--mono);
 	text-transform: uppercase;
 }

@@ -159,6 +159,19 @@ for (const theme of ['Light', 'Dark']) {
 					await b.click();
 					await page.getByRole('button', { name: 'Copied' }).first().waitFor();
 				}
+				for (const code of await page.locator('.copy code').all()) {
+					const lines = await code.evaluate((e) =>
+						Math.round(
+							e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '20')
+						)
+					);
+					assert.ok(lines <= 2, 'copy value wraps');
+					assert.equal(
+						await code.evaluate((e) => e.scrollWidth <= e.clientWidth),
+						true,
+						'copy value is cut off'
+					);
+				}
 				const expected = await page.locator('article form, article > button.btn').count();
 				assert.equal(await page.getByRole('status').count(), expected, 'a tool gave no result');
 				await looksRight(f);
