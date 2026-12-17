@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { mealRows, shoppingRows, weekRange } from '$lib/pages/mealie-week.js';
 
 // Mealie's API, reached over the Docker network. The token belongs to a Mealie
 // user, so recipes created here are owned by that user.
@@ -64,4 +65,25 @@ export async function createRecipe(recipe, { sourceUrl, imageUrl }) {
 
 	const { groupSlug } = await call('GET', '/users/self');
 	return `${mealieUrl()}/g/${groupSlug}/r/${saved.slug}`;
+}
+
+export async function weekMeals(today = new Date()) {
+	const { start, end } = weekRange(today);
+	const page = await call(
+		'GET',
+		`/households/mealplans?start_date=${start}&end_date=${end}&perPage=50`
+	);
+	return mealRows(page?.items);
+}
+
+export async function shoppingItems() {
+	const lists = await call(
+		'GET',
+		'/households/shopping/lists?perPage=1&orderBy=updatedAt&orderDirection=desc'
+	);
+	const first = lists?.items?.[0];
+	if (!first) return [];
+	return shoppingRows(
+		await call('GET', `/households/shopping/lists/${encodeURIComponent(first.id)}`)
+	);
 }

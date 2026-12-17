@@ -1,0 +1,74 @@
+<script>
+	let { data } = $props();
+	const f = $derived(data.feature);
+	const up = $derived(f.status === 'Running');
+
+	let copied = $state(null);
+	async function copy(value) {
+		await navigator.clipboard?.writeText(value).catch(() => {});
+		copied = value;
+		setTimeout(() => (copied = null), 1500);
+	}
+</script>
+
+<svelte:head><title>{f.label} · hupey.cloud</title></svelte:head>
+
+<div class="wrap">
+	<section class="hero">
+		<div>
+			<p class="eyebrow">Feature · runs on {f.appName}</p>
+			<h1 class="h1">{f.label}</h1>
+			<p class="desc">{f.description}</p>
+		</div>
+		<div class="hero-r">
+			<span class="pill" class:wait={!up}>
+				<span class="sq" class:wait={!up} aria-hidden="true"></span>{f.status}
+			</span>
+			{#if f.appUrl}
+				<a class="btn2" href={f.appUrl} rel="noopener">Open {f.appName}</a>
+			{/if}
+		</div>
+	</section>
+
+	{#if f.tools.length}
+		<div class="hero">
+			<h2 class="h2">Tools</h2>
+			<span class="muted">{f.tools.length} {f.tools.length === 1 ? 'tool' : 'tools'}</span>
+		</div>
+
+		<div class="grid">
+			{#each f.tools as tool (tool.title)}
+				<article class="card">
+					<div class="card-top">
+						<h3>{tool.title}</h3>
+						{#if tool.admin}<span class="badge">Admins only</span>{/if}
+					</div>
+					<p class="ct">{tool.text}</p>
+
+					{#if tool.kind === 'list'}
+						{#if tool.error}
+							<p class="note" role="status">{tool.error}</p>
+						{:else if tool.rows.length === 0}
+							<p class="muted">{tool.empty}</p>
+						{:else}
+							<ul class="list">
+								{#each tool.rows as [k, v], i (i)}
+									<li><span>{k}</span><span>{v}</span></li>
+								{/each}
+							</ul>
+						{/if}
+					{:else if tool.kind === 'copy'}
+						<div class="copy">
+							<code>{tool.value}</code>
+							<button class="btn2" onclick={() => copy(tool.value)}
+								>{copied === tool.value ? 'Copied' : 'Copy'}</button
+							>
+						</div>
+					{:else if tool.kind === 'link'}
+						<a class="btn" href={tool.href}>{tool.action}</a>
+					{/if}
+				</article>
+			{/each}
+		</div>
+	{/if}
+</div>

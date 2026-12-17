@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { signOut } from '@auth/sveltekit/client';
 	import { features } from '$lib/demo/features.js';
-	import './demo.css';
+	import '$lib/styles/hard-blocks.css';
 
 	let { children, data } = $props();
 	let menuOpen = $state(false);

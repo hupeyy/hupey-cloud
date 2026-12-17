@@ -14,6 +14,7 @@ services:
       # Recipe importer writes to Mealie as the token's user
       MEALIE_API: http://mealie:9000
       MEALIE_API_TOKEN: ${MEALIE_API_TOKEN}
+      TERRARIA_WORLD: ${TERRARIA_WORLD}
     # Reach auth.hupey.cloud via this host's nginx (router has no hairpin NAT)
     extra_hosts:
       - "auth.hupey.cloud:host-gateway"
