@@ -9,7 +9,7 @@
 #             Timeout 1 min.
 # heartbeat   Every 5 min. Owner: Alex (D-519, D-523). Pings Healthchecks.io: ok, or fail when hupey.cloud
 #             does not answer on the Pi. About 8,900 runs a month, under 1 s each, free plan. Timeout 30 s.
-#             Healthchecks.io alerts by email and ntfy after 15 silent minutes or on a fail ping.
+#             Healthchecks.io alerts by email and ntfy after 40 silent minutes or on a fail ping.
 # A job cannot alert when the Pi is off: heartbeat's silence covers that, and backup-age catches a
 # missed Sunday on the next Monday.
 SHELL=/bin/bash
