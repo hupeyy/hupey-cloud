@@ -1,0 +1,23 @@
+#!/bin/bash
+# Usage: ops/cron/heartbeat
+# Tells Healthchecks.io that the Pi is up, or that hupey.cloud does not answer on the Pi (<url>/fail).
+# Healthchecks.io alerts by email and ntfy when the pings stop, so this script never calls ntfy:
+# with no network it could not, and it would repeat every 5 minutes. It logs failures only.
+# The ping URL lives in secrets/prod.sops.env (HEALTHCHECKS_PING_URL); it is never printed.
+set -uo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+log=$HOME/.local/state/hupey-cloud/heartbeat.log
+mkdir -p "${log%/*}"
+note() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $1" >> "$log"; }
+
+sops_bin=$(command -v sops || echo "$HOME/.local/bin/sops")
+url=$("$sops_bin" decrypt --extract '["HEALTHCHECKS_PING_URL"]' "$root/secrets/prod.sops.env" 2>/dev/null) ||
+  { note "ping URL could not be read"; exit 1; }
+
+suffix=""
+if ! curl -fsS -o /dev/null -m 5 --resolve hupey.cloud:443:127.0.0.1 https://hupey.cloud/ 2>/dev/null; then
+  note "hupey.cloud did not answer on the Pi"
+  suffix=/fail
+fi
+curl -fsS -o /dev/null -m 8 --retry 1 "$url$suffix" 2>/dev/null ||
+  { note "ping could not be sent"; exit 1; }
