@@ -16,15 +16,21 @@ const devUser = {
 	isAdmin: true
 };
 
+const devPlainUser = { ...devUser, name: 'Dev user', groups: [], isAdmin: false };
+
 // Under `vite dev` only: with no real session, act as a signed-in admin so the
 // private pages can be worked on without Authentik. Production builds skip this.
-const devAdmin = async ({ event, resolve }) => {
+// The smoke tests set the dev_auth cookie to `user` or `none` to check the other viewers.
+const devSession = async ({ event, resolve }) => {
 	const auth = event.locals.auth;
+	const as = event.cookies.get('dev_auth');
 	event.locals.auth = async () => {
 		const session = await auth().catch(() => null);
-		return session ?? { user: devUser, expires: new Date(Date.now() + 86400000).toISOString() };
+		if (session || as === 'none') return session;
+		const user = as === 'user' ? devPlainUser : devUser;
+		return { user, expires: new Date(Date.now() + 86400000).toISOString() };
 	};
 	return resolve(event);
 };
 
-export const handle = dev ? sequence(authHandle, devAdmin) : authHandle;
+export const handle = dev ? sequence(authHandle, devSession) : authHandle;

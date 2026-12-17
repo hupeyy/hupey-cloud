@@ -1,11 +1,12 @@
 import { env } from '$env/dynamic/private';
+import { mealRows, shoppingRows, weekRange } from '$lib/pages/mealie-week.js';
 
 // Mealie's API, reached over the Docker network. The token belongs to a Mealie
 // user, so recipes created here are owned by that user.
 const base = () => (env.MEALIE_API ?? 'http://mealie:9000').replace(/\/$/, '');
 export const mealieUrl = () => (env.MEALIE_URL ?? 'https://recipes.hupey.cloud').replace(/\/$/, '');
 
-async function call(method, path, body) {
+async function call(method, path, body, timeoutMs = 20_000) {
 	if (!env.MEALIE_API_TOKEN) throw new Error('MEALIE_API_TOKEN is not set.');
 	const res = await fetch(`${base()}/api${path}`, {
 		method,
@@ -14,7 +15,7 @@ async function call(method, path, body) {
 			'Content-Type': 'application/json'
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
-		signal: AbortSignal.timeout(20_000)
+		signal: AbortSignal.timeout(timeoutMs)
 	});
 	if (!res.ok) {
 		const detail = (await res.text()).slice(0, 300);
@@ -64,4 +65,27 @@ export async function createRecipe(recipe, { sourceUrl, imageUrl }) {
 
 	const { groupSlug } = await call('GET', '/users/self');
 	return `${mealieUrl()}/g/${groupSlug}/r/${saved.slug}`;
+}
+
+// The feature page waits for these reads, so they give up sooner than the importer.
+const pageRead = (path) => call('GET', path, undefined, 4_000);
+
+// Mealie runs on this zone (apps/mealie/compose.yml); the website container runs on UTC.
+const MEALIE_TIME_ZONE = 'America/New_York';
+
+export async function weekMeals(now = new Date()) {
+	const { start, end } = weekRange(now, MEALIE_TIME_ZONE);
+	const page = await pageRead(
+		`/households/mealplans?start_date=${start}&end_date=${end}&perPage=50`
+	);
+	return mealRows(page?.items);
+}
+
+export async function shoppingItems() {
+	const lists = await pageRead(
+		'/households/shopping/lists?perPage=1&orderBy=updatedAt&orderDirection=desc'
+	);
+	const first = lists?.items?.[0];
+	if (!first) return [];
+	return shoppingRows(await pageRead(`/households/shopping/lists/${encodeURIComponent(first.id)}`));
 }

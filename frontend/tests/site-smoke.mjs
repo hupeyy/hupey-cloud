@@ -1,0 +1,275 @@
+// Smoke test for the site pages (home, features). Needs `npm run dev` running.
+// Locally Docker, Mealie and the game servers are out of reach, so it also checks that each page
+// still renders with a plain "could not reach" line.
+// Usage: node tests/site-smoke.mjs [baseUrl] [screenshotDir]
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { contrastProblems } from './lib/contrast.mjs';
+
+const base = process.argv[2] ?? 'http://localhost:5173';
+const shots = process.argv[3];
+if (shots) mkdirSync(shots, { recursive: true });
+
+const FEATURES = ['recipes', 'gym', 'minecraft', 'terraria'];
+const browser = await chromium.launch({ channel: 'chrome' });
+const consoleErrors = [];
+let failures = 0;
+
+async function check(name, fn) {
+	try {
+		await fn();
+		console.log(`ok   ${name}`);
+	} catch (err) {
+		failures++;
+		console.log(`FAIL ${name}: ${err.message.split('\n').slice(0, 4).join(' | ')}`);
+	}
+}
+
+async function open(viewport) {
+	const context = await browser.newContext({ viewport });
+	await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+	const page = await context.newPage();
+	page.on('pageerror', (err) => consoleErrors.push(err.message));
+	page.on('console', (m) => {
+		const expected404 = m.location().url.endsWith('/features/nope');
+		if (m.type() === 'error' && !expected404) consoleErrors.push(m.text());
+	});
+	return page;
+}
+
+async function looksRight(page, label) {
+	const problems = await contrastProblems(page);
+	assert.deepEqual(problems, [], `${label} low contrast: ${problems.join('; ')}`);
+	const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+	assert.equal(overflow, false, `${label} scrolls sideways`);
+}
+
+const page = await open({ width: 1280, height: 900 });
+
+await check('home: band, four feature tiles with a status, no old menu', async () => {
+	const res = await page.goto(base);
+	assert.equal(res.status(), 200);
+	await page.getByRole('heading', { level: 1, name: 'Take to the skies' }).waitFor();
+	const tiles = await page.locator('.ftile').allInnerTexts();
+	assert.equal(tiles.length, 4);
+	for (const t of tiles) assert.match(t, /Running|Starting|Stopped|Unhealthy|Unknown/);
+	assert.equal(await page.locator('.hb').count(), 1);
+	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
+	await page.getByRole('link', { name: 'See my work' }).waitFor();
+	await looksRight(page, 'home');
+	if (shots) await page.screenshot({ path: `${shots}/home.png`, fullPage: true });
+});
+
+await check('home: Docker unreachable shows the status line', async () => {
+	await page.goto(base);
+	await page.getByText('Could not reach Docker').waitFor();
+});
+
+await check('header: Features menu opens, Escape closes it and returns focus', async () => {
+	await page.goto(base);
+	const button = page.getByRole('button', { name: 'Features' });
+	await button.click();
+	await page.locator('#features-menu').getByRole('link', { name: 'Gym' }).waitFor();
+	await page.keyboard.press('Escape');
+	assert.equal(await page.locator('#features-menu').count(), 0);
+	assert.equal(await button.evaluate((b) => b === document.activeElement), true);
+});
+
+await check('header: the dev admin sees Containers and their name', async () => {
+	await page.goto(base);
+	await page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('link', { name: 'Containers' })
+		.waitFor();
+	await page.getByText('Dev admin').waitFor();
+});
+
+for (const id of FEATURES) {
+	await check(`feature ${id}: renders with status and no 500`, async () => {
+		const res = await page.goto(`${base}/features/${id}`);
+		assert.equal(res.status(), 200);
+		await page.getByRole('heading', { level: 1 }).waitFor();
+		assert.match(
+			await page.locator('.pill').innerText(),
+			/Running|Starting|Stopped|Unhealthy|Unknown/i
+		);
+		await looksRight(page, id);
+		if (shots) await page.screenshot({ path: `${shots}/feature-${id}.png`, fullPage: true });
+	});
+}
+
+await check(
+	'recipes: Mealie down shows the could-not-reach line, admin gets the importer',
+	async () => {
+		await page.goto(`${base}/features/recipes`);
+		assert.ok((await page.getByText('Could not reach Mealie.').count()) >= 1);
+		await page.getByRole('link', { name: 'Open the importer' }).waitFor();
+		assert.equal(
+			await page.getByRole('link', { name: 'Open Mealie' }).getAttribute('href'),
+			'https://recipes.hupey.cloud'
+		);
+	}
+);
+
+await check(
+	'minecraft: real address copies; server down shows the could-not-reach line',
+	async () => {
+		await page.goto(`${base}/features/minecraft`);
+		await page.getByText('hupey.cloud:25565').waitFor();
+		await page.getByRole('button', { name: 'Copy' }).click();
+		await page.getByRole('button', { name: 'Copied' }).waitFor();
+		assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'hupey.cloud:25565');
+		await page.getByText('Could not reach the Minecraft server.').waitFor();
+	}
+);
+
+await check('terraria: real address, no sample data', async () => {
+	await page.goto(`${base}/features/terraria`);
+	await page.getByText('hupey.cloud:7777').waitFor();
+	assert.equal(await page.getByText(/sample/i).count(), 0);
+});
+
+await check('gym: Open openGym goes to gym.hupey.cloud', async () => {
+	await page.goto(`${base}/features/gym`);
+	assert.equal(
+		await page.getByRole('link', { name: 'Open openGym' }).getAttribute('href'),
+		'https://gym.hupey.cloud'
+	);
+});
+
+await check('feature page: Docker unreachable shows the status line', async () => {
+	await page.goto(`${base}/features/gym`);
+	await page.getByText('Could not reach Docker').waitFor();
+});
+
+await check('copy: a failed clipboard write does not say Copied', async () => {
+	const p = await browser.newPage();
+	await p.addInitScript(() => {
+		navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+	});
+	await p.goto(`${base}/features/minecraft`);
+	await p.getByRole('button', { name: 'Copy' }).click();
+	await p.getByRole('button', { name: 'Copy failed' }).waitFor();
+	assert.equal(await p.getByRole('button', { name: 'Copied' }).count(), 0);
+	await p.close();
+});
+
+await check('unknown feature is a 404', async () => {
+	const res = await page.goto(`${base}/features/nope`);
+	assert.equal(res.status(), 404);
+});
+
+// Its own page: the portfolio's 3D model is not in a fresh checkout, so its 404 is not ours.
+await check('portfolio still renders with its own menu', async () => {
+	const other = await browser.newPage();
+	const res = await other.goto(`${base}/portfolio`);
+	assert.equal(res.status(), 200);
+	assert.equal(await other.locator('.hb').count(), 0);
+	await other.close();
+});
+
+for (const path of ['/model-preview', '/login', '/account']) {
+	await check(`${path} still renders in its own style`, async () => {
+		const other = await browser.newPage();
+		const res = await other.goto(`${base}${path}`);
+		assert.equal(res.status(), 200);
+		assert.equal(await other.locator('.hb').count(), 0);
+		await other.close();
+	});
+}
+
+const LAYOUT = ['display', 'font-size', 'grid-template-columns', 'gap', 'justify-content'];
+const layoutOf = (p) =>
+	p.evaluate(
+		(props) =>
+			[...document.body.querySelectorAll('*')].map((el) =>
+				props.map((n) => getComputedStyle(el).getPropertyValue(n)).join('|')
+			),
+		LAYOUT
+	);
+
+// Layout CSS stays in the page after client-side navigation, so the old pages must not change.
+for (const [from, link, to] of [
+	['/', 'See my work', '/portfolio'],
+	['/features/recipes', 'Open the importer', '/recipes/import'],
+	['/features/gym', 'Containers', '/containers']
+]) {
+	await check(`${to} looks the same when reached from ${from}`, async () => {
+		const p = await browser.newPage();
+		await p.goto(`${base}${to}`);
+		await p.waitForLoadState('networkidle');
+		const fresh = await layoutOf(p);
+		await p.goto(`${base}${from}`);
+		await p.getByRole('link', { name: link, exact: true }).first().click();
+		await p.waitForURL(`${base}${to}`);
+		await p.waitForLoadState('networkidle');
+		const changed = (await layoutOf(p)).filter((v, i) => v !== fresh[i]).length;
+		assert.equal(changed, 0, `${changed} elements changed layout`);
+		await p.close();
+	});
+}
+
+async function openAs(who) {
+	const p = await open({ width: 1280, height: 900 });
+	await p.context().addCookies([{ name: 'dev_auth', value: who, url: base }]);
+	return p;
+}
+
+const plain = await openAs('user');
+await check('plain user: no Containers link, no importer', async () => {
+	await plain.goto(`${base}/features/recipes`);
+	await plain.getByText('Dev user').waitFor();
+	const nav = plain.getByRole('navigation', { name: 'Main' });
+	assert.equal(await nav.getByRole('link', { name: 'Containers' }).count(), 0);
+	assert.equal(await plain.getByRole('link', { name: 'Open the importer' }).count(), 0);
+});
+await plain.context().close();
+
+const visitor = await openAs('none');
+await check('signed out: home is public with a Sign in link', async () => {
+	const res = await visitor.goto(base);
+	assert.equal(res.status(), 200);
+	await visitor.getByRole('link', { name: 'Sign in' }).waitFor();
+	assert.equal(await visitor.locator('.ftile').count(), 4);
+});
+await check('signed out: a feature page sends you to sign in', async () => {
+	await visitor.goto(`${base}/features/minecraft`);
+	assert.match(
+		new URL(visitor.url()).pathname + new URL(visitor.url()).search,
+		/^\/login\?redirectTo=%2Ffeatures%2Fminecraft$/
+	);
+});
+await visitor.context().close();
+
+const devices = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 } };
+for (const [device, viewport] of Object.entries(devices)) {
+	const p = await open(viewport);
+	await check(`${device}: logo link is 44 px tall, pages fit the screen`, async () => {
+		await p.goto(base);
+		const h = await p.locator('.brand').evaluate((e) => e.getBoundingClientRect().height);
+		assert.ok(h >= 44, `logo link is ${h} px`);
+		await looksRight(p, `${device} home`);
+		for (const id of FEATURES) {
+			await p.goto(`${base}/features/${id}`);
+			await looksRight(p, `${device} ${id}`);
+		}
+		if (shots) await p.screenshot({ path: `${shots}/${device}-recipes.png`, fullPage: true });
+	});
+	if (device === 'phone') {
+		await check('phone: header ends by 190 px', async () => {
+			await p.goto(base);
+			const bottom = await p.locator('.hdr').evaluate((e) => e.getBoundingClientRect().bottom);
+			assert.ok(bottom <= 190, `header ends at ${bottom} px`);
+		});
+	}
+	await p.context().close();
+}
+
+await check('no script errors in the browser', async () => {
+	assert.deepEqual(consoleErrors, [], consoleErrors.slice(0, 3).join(' || '));
+});
+
+await browser.close();
+console.log(failures ? `${failures} failed` : 'all passed');
+process.exit(failures ? 1 : 0);

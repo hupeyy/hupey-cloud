@@ -1,10 +1,13 @@
 import { env } from '$env/dynamic/private';
+import { appOf, healthOf } from '$lib/pages/apps.js';
+import { cachedFor } from '$lib/cache.js';
 
 // Lists containers through the read-only docker-socket-proxy.
 // Labels used: cloud.name, cloud.url (clickable link), cloud.address (copyable host:port).
 
 async function api(path) {
-	const res = await fetch(`${env.DOCKER_API}${path}`);
+	if (!env.DOCKER_API) throw new Error('DOCKER_API is not set.');
+	const res = await fetch(`${env.DOCKER_API}${path}`, { signal: AbortSignal.timeout(5_000) });
 	if (!res.ok) throw new Error(`Docker API ${path} returned ${res.status}`);
 	return res.json();
 }
@@ -67,4 +70,21 @@ export async function listContainers() {
 			})
 		)
 	).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// One call, no per-container stats: enough to show whether each app is up. The home page is
+// public, so a burst of visitors shares one Docker call every 10 s.
+export const listAppStates = cachedFor(10_000, async () => {
+	const raw = await api('/containers/json?all=1');
+	return raw.map((c) => ({ app: appOf(c.Labels), state: c.State, health: healthOf(c.Status) }));
+});
+
+// For pages that show status: Docker down gives null states and a line saying so.
+export async function appStatesForPage(page) {
+	try {
+		return { states: await listAppStates(), statusError: null };
+	} catch (err) {
+		console.error(`${page} app states:`, err);
+		return { states: null, statusError: 'Could not reach Docker, so status is unknown.' };
+	}
 }
