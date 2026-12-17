@@ -66,6 +66,15 @@ await check('home: Docker unreachable shows the status line', async () => {
 	await page.getByText('Could not reach Docker').waitFor();
 });
 
+await check('containers: Docker unreachable shows the line, logs say 502', async () => {
+	const res = await page.goto(`${base}/containers`);
+	assert.equal(res.status(), 200);
+	await page.getByText('Could not reach Docker.').waitFor();
+	assert.equal(await page.locator('table').count(), 0);
+	const logs = await page.request.get(`${base}/containers/mealie/logs`);
+	assert.equal(logs.status(), 502);
+});
+
 await check('header: Features menu opens, Escape closes it and returns focus', async () => {
 	await page.goto(base);
 	const button = page.getByRole('button', { name: 'Features' });
