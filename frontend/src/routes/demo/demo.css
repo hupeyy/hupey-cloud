@@ -110,6 +110,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 12px;
+	min-height: 44px;
 	font: 700 20px var(--mono);
 	text-decoration: none;
 }
@@ -452,7 +453,7 @@ li:last-child .mi {
 
 .tiles {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 	gap: 20px;
 }
 .tile {
@@ -684,11 +685,87 @@ li:last-child .mi {
 	color: var(--ink);
 }
 
+/* Below this width the six-column table no longer fits: each row becomes a card. */
+@media (max-width: 1100px) {
+	.t,
+	.t tbody,
+	.t tr,
+	.t th,
+	.t td {
+		display: block;
+	}
+	.t {
+		min-width: 0;
+		border: 0;
+	}
+	.t thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.t tbody {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+		gap: 20px;
+	}
+	.t tr {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-content: start;
+		border: 3px solid var(--fg);
+		box-shadow: 6px 6px 0 var(--fg);
+	}
+	.t tr > *,
+	.t tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+	.t th[scope='row'] {
+		grid-column: 1 / -1;
+		background: var(--fg);
+		color: var(--bg);
+		font: 700 13px var(--mono);
+		text-transform: uppercase;
+	}
+	.t .t-name,
+	.t .t-mem,
+	.t .t-acts {
+		grid-column: 1 / -1;
+	}
+	.t .t-acts {
+		border-top: 2px solid var(--fg);
+	}
+	.t td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		color: var(--muted);
+		font: 700 11px var(--mono);
+		text-transform: uppercase;
+	}
+}
+
 @media (max-width: 720px) {
 	.h1 {
 		font-size: 44px;
 	}
-	.proto-note {
-		margin-left: 0;
+	.proto-note,
+	.who-name {
+		display: none;
+	}
+	.brand {
+		order: 1;
+	}
+	.who {
+		order: 2;
+		margin-left: auto;
+	}
+	.nav {
+		order: 3;
+		flex-basis: 100%;
+	}
+	.band {
+		padding-top: 40px;
 	}
 }
