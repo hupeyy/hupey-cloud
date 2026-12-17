@@ -85,6 +85,9 @@
 				<div class="num">{bytes(summary.memory)}</div>
 				<div>
 					{host ? `memory used of ${bytes(host.memory.total)}` : 'memory used, host size unknown'}
+					{summary.memory != null && summary.memoryMissing
+						? `, ${summary.memoryMissing} not reporting`
+						: ''}
 				</div>
 			</div>
 			<div class="tile" class:bad={summary.toCheck.length}>

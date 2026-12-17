@@ -75,6 +75,7 @@ export function containerSummary(rows) {
 		total: rows.length,
 		apps: new Set(rows.map((c) => c.app).filter(Boolean)).size,
 		memory: known.length ? known.reduce((sum, c) => sum + c.memory, 0) : null,
+		memoryMissing: rows.filter((c) => c.state === 'running' && c.memory == null).length,
 		toCheck: rows
 			.map((c) => ({ c, status: rowStatus(c) }))
 			.filter(({ status }) => status.tone)

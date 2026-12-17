@@ -114,6 +114,7 @@ test('containerSummary counts running, apps, memory and what to check', () => {
 		total: 5,
 		apps: 3,
 		memory: 405,
+		memoryMissing: 1,
 		toCheck: ['mealie unhealthy', 'certbot exited (1)', 'stray paused']
 	});
 });
@@ -124,6 +125,7 @@ test('containerSummary memory is unknown when no container reports it', () => {
 		{ container: 'b', state: 'running', memory: null }
 	];
 	assert.equal(containerSummary(rows).memory, null);
+	assert.equal(containerSummary(rows).memoryMissing, 2);
 });
 
 test('containerSummary of no containers', () => {
@@ -132,6 +134,7 @@ test('containerSummary of no containers', () => {
 		total: 0,
 		apps: 0,
 		memory: null,
+		memoryMissing: 0,
 		toCheck: []
 	});
 });

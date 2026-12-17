@@ -35,7 +35,6 @@ export async function containerLogs(name) {
 	return lastLines(demuxDockerLogs(await res.arrayBuffer()), LOG_LINES);
 }
 
-// Health check status and start time
 async function inspect(id) {
 	const j = await api(`/containers/${id}/json`);
 	return {

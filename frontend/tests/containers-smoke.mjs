@@ -18,7 +18,7 @@ const FAKE = [
 	{ name: 'mealie', service: 'mealie', state: 'running', mem: 380 * MB },
 	{ name: 'nginx', service: 'nginx', state: 'running', mem: 12 * MB },
 	{ name: 'certbot', service: 'certbot', state: 'exited', mem: null, exitCode: 0 },
-	{ name: 'gone', service: 'gym-api', state: 'running', mem: 140 * MB },
+	{ name: 'gone', service: 'gym-api', state: 'running', mem: null },
 	{ name: 'stray', service: 'stray', state: 'running', health: 'unhealthy', mem: 20 * MB }
 ];
 const LOG = Array.from({ length: 150 }, (_, i) => `\u001b[32mline ${i + 1}\u001b[0m`).join('\n');
@@ -152,6 +152,7 @@ try {
 		const tiles = await admin.locator('.tile').allInnerTexts();
 		assert.match(tiles[0], /4 \/ 5/);
 		assert.match(tiles[0], /3 apps/);
+		assert.match(tiles[1], /1 not reporting/);
 		assert.match(tiles[2], /2 to check/);
 		assert.match(tiles[2], /certbot exited \(0\), stray unhealthy/);
 		await looksRight(admin, 'desktop containers');
