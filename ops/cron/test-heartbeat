@@ -1,0 +1,56 @@
+#!/bin/bash
+# Must-pass and must-fail cases for ops/cron/heartbeat, with sops and curl replaced by stubs.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+secret_url=https://hc-ping.example/SECRET-UUID-1234
+mkdir -p "$tmp/bin"
+
+cat > "$tmp/bin/sops" <<EOF
+#!/bin/bash
+[ "\$STUB_SOPS" = ok ] || { echo "sops: could not decrypt" >&2; exit 1; }
+echo "$secret_url"
+EOF
+cat > "$tmp/bin/curl" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "$STUB_CALLS"
+case "$*" in
+  *hupey.cloud*) [ "$STUB_SITE" = up ] || { echo "curl: (7) Failed to connect" >&2; exit 7; } ;;
+  *) [ "$STUB_PING" = ok ] || { echo "curl: (6) Could not resolve host" >&2; exit 6; } ;;
+esac
+EOF
+chmod +x "$tmp/bin/"*
+bad=0
+
+case_() {
+  local label=$1 sops=$2 site=$3 ping=$4 want_rc=$5 want_ping=$6 want_log=$7 home="$tmp/$1" rc=0
+  mkdir -p "$home"
+  STUB_SOPS=$sops STUB_SITE=$site STUB_PING=$ping STUB_CALLS="$home/calls" HOME="$home" PATH="$tmp/bin:$PATH" \
+    "$here/heartbeat" > "$home/out" 2>&1 || rc=$?
+  touch "$home/calls"; log="$home/.local/state/hupey-cloud/heartbeat.log"; mkdir -p "${log%/*}"; [ -f "$log" ] || : > "$log"
+  local why=""
+  [ "$rc" = "$want_rc" ] || why+=" exit $rc, want $want_rc;"
+  case "$want_ping" in
+    none) ! grep -q hc-ping "$home/calls" || why+=" pinged;" ;;
+    *) grep -qE "(^| )${secret_url}${want_ping}( |$)" "$home/calls" || why+=" no ping to <url>$want_ping;" ;;
+  esac
+  ! grep -q ntfy "$home/calls" || why+=" called ntfy;"
+  if [ "$want_ping" != none ]; then
+    grep hupey.cloud "$home/calls" | grep -E -- '(^| )-[a-zA-Z]*f' | grep -E -- '(^| )-m ' |
+      grep -q -- '--resolve hupey.cloud:443:127.0.0.1' || why+=" site probe lacks -f, -m or --resolve to 127.0.0.1;"
+    grep hc-ping "$home/calls" | grep -E -- '(^| )-[a-zA-Z]*f' | grep -qE -- '(^| )-m ' || why+=" ping lacks -f or -m;"
+  fi
+  if [ -z "$want_log" ]; then [ ! -s "$log" ] || why+=" logged on success;"
+  else grep -q "$want_log" "$log" || why+=" log lacks '$want_log';"; fi
+  ! grep -q SECRET-UUID "$log" "$home/out" || why+=" ping URL leaked;"
+  [ ! -s "$home/out" ] || why+=" printed output;"
+  if [ -z "$why" ]; then echo "ok    $label"; else echo "WRONG $label:$why"; bad=1; fi
+}
+
+#     label             sops site ping rc ping-path log-text
+case_ site-up-ping-ok   ok   up   ok   0  ""        ""
+case_ site-down         ok   down ok   0  /fail     "hupey.cloud did not answer"
+case_ ping-fails        ok   up   fail 1  ""        "ping could not be sent"
+case_ site-down-no-net  ok   down fail 1  /fail     "ping could not be sent"
+case_ secret-unreadable fail up   ok   1  none      "ping URL could not be read"
+exit "$bad"
