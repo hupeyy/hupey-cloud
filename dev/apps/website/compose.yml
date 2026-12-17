@@ -13,6 +13,8 @@ services:
       AUTH_AUTHENTIK_ISSUER: https://auth.hupey.cloud/application/o/hupey-cloud-dev/
       # No Mealie token: the recipe importer fails closed
       MEALIE_API_TOKEN: ""
+      # /demo: the new design over sample data, for review before it replaces the real pages
+      DEMO_ENABLED: "true"
     labels:
       cloud.name: dev.hupey.cloud
       cloud.url: https://dev.hupey.cloud

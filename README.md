@@ -11,6 +11,9 @@ copy in Alex's password manager) can read them. `.env.example` lists the names.
 - `bin/secrets-edit prod` opens the decrypted file in `$EDITOR` and re-encrypts it on save.
 - `ops/test-secret-scope` (needs Docker and jq) fails when a container gets a secret its compose file
   does not name. Run it by hand after editing an app's compose file.
+- `ops/test-pihole-dns` (needs Docker, jq and dig) starts the pinned Pi-hole and checks that every
+  hupey.cloud name answers the Pi's LAN IP and dev names the Tailscale IP. Run it by hand after
+  editing `apps/pihole/compose.yml`.
 
 ## Outside down-alert (Healthchecks.io)
 
