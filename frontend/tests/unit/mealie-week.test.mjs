@@ -83,3 +83,18 @@ test('shoppingRows: rounds float quantities and drops the amount on note-only it
 		['2.5', 'eggs']
 	]);
 });
+
+test('shoppingRows: keeps a typed quantity on unlinked items and tiny amounts', () => {
+	const list = {
+		listItems: [
+			{ checked: false, quantity: 2, unit: { name: 'can' }, note: 'tomatoes' },
+			{ checked: false, quantity: 3, note: 'limes' },
+			{ checked: false, quantity: 0.004, unit: { name: 'kg' }, food: { name: 'saffron' } }
+		]
+	};
+	assert.deepEqual(shoppingRows(list), [
+		['2 can', 'tomatoes'],
+		['3', 'limes'],
+		['0.004 kg', 'saffron']
+	]);
+});

@@ -19,11 +19,17 @@ export function mealRows(entries) {
 		.map((e) => [dayName(e.date), e.name]);
 }
 
+// Mealie sets quantity 1 on an item that is only a note, so that 1 is not something the user typed.
+const isDefaultOnNote = (i) => i.quantity === 1 && !i.food && !i.unit;
+
 export function shoppingRows(list) {
 	return (list?.listItems ?? [])
 		.filter((i) => !i.checked)
 		.map((i) => {
-			const quantity = i.food && i.quantity ? String(Number(i.quantity.toFixed(2))) : '';
+			const quantity =
+				i.quantity && !isDefaultOnNote(i)
+					? String(Number(i.quantity.toFixed(2)) || i.quantity)
+					: '';
 			const amount = [quantity, i.unit?.name ?? ''].filter(Boolean).join(' ');
 			return [amount, i.food?.name || i.note || ''];
 		})

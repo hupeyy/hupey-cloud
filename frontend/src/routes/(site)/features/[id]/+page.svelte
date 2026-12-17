@@ -4,13 +4,15 @@
 	const up = $derived(f.status === 'Running');
 
 	let copyResult = $state(null);
+	let clearCopyResult;
 	async function copy(value) {
 		const done = await navigator.clipboard?.writeText(value).then(
 			() => 'Copied',
 			() => 'Copy failed'
 		);
 		copyResult = { value, label: done ?? 'Copy failed' };
-		setTimeout(() => (copyResult = null), 1500);
+		clearTimeout(clearCopyResult);
+		clearCopyResult = setTimeout(() => (copyResult = null), 1500);
 	}
 </script>
 
