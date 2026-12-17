@@ -37,10 +37,13 @@ certificate or prod change is needed. To remove an app, delete both files and th
 
 - **Route:** prod nginx sends `/apps/` to `dev-apps` (`dev/apps-proxy`, 32 MB), which strips
   `/apps/<name>` and passes `X-Forwarded-Prefix`. It reloads within a few seconds when `routes/`
-  changes. The app's root-relative redirects get the prefix back. Links and assets must be relative
+  changes, and skips a route that fails `nginx -t` (its log names it), so the other apps keep
+  working. The app's root-relative redirects get the prefix back. Links and assets must be relative
   or honour the prefix; an app that needs its own host takes the steps below.
 - **Same origin:** every test app shares `dev.hupey.cloud` with the dev website, so its scripts
-  can read the dev website's cookies and call it as the signed-in user. Run only images you trust.
+  can read the dev website's cookies and call it as the signed-in user. Prod nginx narrows a
+  `Set-Cookie` header for all of `hupey.cloud` to `dev.hupey.cloud`, but the app's scripts can
+  still set such a cookie for every site. Run only images you trust.
 - **Cases:** `dev/new-app-cases.sh` (input and output of `--dev`, prod output unchanged) and
   `dev/apps-proxy-cases.sh` (prod nginx's dev site, `dev-apps` and an app in local Docker).
 

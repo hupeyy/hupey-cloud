@@ -87,16 +87,16 @@ setup='printf "# left over\\n" > dev/apps-proxy/routes/orphan.conf' \
 refuse "three args with a subdomain"   sample sub traefik/whoami:v1.10 80
 refuse "two args"                      sample traefik/whoami:v1.10
 
+setup='mkdir -p dev/apps/fat
+  printf "services:\n  dev-fat:\n    image: alpine:3.20\n    mem_limit: 600m\n    networks: [hupey_dev_net]\nnetworks:\n  hupey_dev_net: {external: true, name: hupey_dev_network}\n" > dev/apps/fat/compose.yml
+  printf "  - path: apps/fat/compose.yml\n    project_directory: ..\n" >> dev/compose.yml' \
+  refuse "over the 1 GB budget"        sample traefik/whoami:v1.10 80
+setup='printf "#!/bin/sh\nkill -TERM \$PPID; sleep 1\n" > dev/check.py' \
+  refuse "interrupted during the check" sample traefik/whoami:v1.10 80
+
 fresh
-mkdir -p "$tmp/repo/dev/apps/fat"
-printf 'services:\n  dev-fat:\n    image: alpine:3.20\n    mem_limit: 600m\n    networks: [hupey_dev_net]\nnetworks:\n  hupey_dev_net: {external: true, name: hupey_dev_network}\n' \
-  > "$tmp/repo/dev/apps/fat/compose.yml"
-printf '  - path: apps/fat/compose.yml\n    project_directory: ..\n' >> "$tmp/repo/dev/compose.yml"
-cp -R "$tmp/repo" "$tmp/before"
-got=fail; out=$("$tmp/repo/bin/new-app" --dev sample traefik/whoami:v1.10 80 2>&1) && got=pass
-diff -r "$tmp/before" "$tmp/repo" > /dev/null || { got=pass; out="refused, but changed files: $out"; }
-rm -rf "$tmp/before"
-report fail "$got" "over the 1 GB budget" "$out"
+out=$("$tmp/repo/bin/new-app" 2>&1 || true)
+report pass "$(grep -q -- '--dev <name> <image> <port>' <<<"$out" && echo pass || echo fail)" "usage names --dev" "$out"
 
 # Prod mode: same files as the base script on the same arguments.
 fresh

@@ -82,7 +82,7 @@ report 403 "$(status)" "outside Tailscale and LAN"
 
 # A new route is picked up without a restart, and an app's own redirect keeps the prefix.
 mkdir "$tmp/redir"
-printf 'server { listen 80; absolute_redirect off;\n  location /aware { return 302 /apps/redir/ok; }\n  location / { return 302 /login; } }\n' > "$tmp/redir/default.conf"
+printf 'server { listen 80; absolute_redirect off;\n  location /aware { return 302 /apps/redir/ok; }\n  location /bare { return 302 /apps/redir; }\n  location /cookie { add_header Set-Cookie "t=1; Domain=.HUPEY.cloud; Path=/"; return 204; }\n  location / { return 302 /login; } }\n' > "$tmp/redir/default.conf"
 docker run -d --name "$p-redir" --network "$p-dev" --network-alias dev-redir \
   -v "$tmp/redir:/etc/nginx/conf.d:ro" "$image" > /dev/null
 "$tmp/repo/bin/new-app" --dev redir "$image" 80 > /dev/null
@@ -95,16 +95,44 @@ report 302 "$(status)" "new route live within 20 s"
 report /apps/redir/login "$(location)" "  app redirect keeps the prefix"
 fetch lan /apps/redir/aware
 report /apps/redir/ok "$(location)" "  prefix-aware redirect not doubled"
+fetch lan /apps/redir/bare
+report /apps/redir "$(location)" "  redirect to the bare prefix not doubled"
+fetch lan /apps/redir/cookie
+report "t=1; Domain=dev.hupey.cloud; Path=/" "$(sed -n 's/^[Ss]et-[Cc]ookie: //p' "$tmp/head")" "  a hupey.cloud cookie stays on dev"
 
-# dev-apps exits when nginx dies, so its restart policy brings it back, and stops at once on docker stop.
+# A broken route is skipped and named; the other routes keep working, also after a restart.
 apps=$(docker compose -p "$p" --project-directory "$tmp/repo" -f "$tmp/repo/dev/apps-proxy/compose.yml" \
   -f "$tmp/repo/dev/apps/sample/compose.yml" -f "$tmp/net.yml" ps -q dev-apps)
-docker exec "$apps" nginx -s quit
-for _ in $(seq 1 15); do
-  [ "$(docker inspect -f '{{.RestartCount}}' "$apps")" -ge 1 ] && break
+routes=$tmp/repo/dev/apps-proxy/routes
+printf 'location /apps/broken/ { proxy_pass; }\n' > "$routes/broken.conf"
+sed 's#/apps/redir#/apps/late#g' "$routes/redir.conf" > "$routes/late.conf"
+for _ in $(seq 1 20); do
+  fetch lan /apps/late/x
+  [ "$(status)" = 302 ] && break
   sleep 1
 done
-report 1 "$(docker inspect -f '{{.RestartCount}}' "$apps")" "dev-apps restarts when nginx dies"
+report 302 "$(status)" "route added beside a broken one goes live"
+# grep -c reads to the end: grep -q would stop early and fail the pipe under pipefail
+skips=$(docker logs "$apps" 2>&1 | grep -c "skipped broken route broken.conf" || true)
+report yes "$( (( skips > 0 )) && echo yes || echo no)" "  the broken route is named in the log"
+docker restart -t 5 "$apps" > /dev/null
+for _ in $(seq 1 15); do
+  fetch lan /apps/sample/
+  [ "$(status)" = 200 ] && break
+  sleep 1
+done
+report 200 "$(status)" "apps answer after a restart with a broken route"
+rm "$routes/broken.conf" "$routes/late.conf"
+
+# dev-apps exits when nginx dies, so its restart policy brings it back, and stops at once on docker stop.
+sleep 4
+restarts=$(docker inspect -f '{{.RestartCount}}' "$apps")
+docker exec "$apps" nginx -s quit
+for _ in $(seq 1 15); do
+  [ "$(docker inspect -f '{{.RestartCount}}' "$apps")" -gt "$restarts" ] && break
+  sleep 1
+done
+report yes "$( (( $(docker inspect -f '{{.RestartCount}}' "$apps") > restarts )) && echo yes || echo no)" "dev-apps restarts when nginx dies"
 sleep 4
 start=$SECONDS
 docker stop -t 30 "$apps" > /dev/null

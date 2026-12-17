@@ -6,8 +6,21 @@
 # include entry in compose.yml. It changes nothing on the Pi; it prints the remaining steps.
 # --dev creates a test app in the dev stack at https://dev.hupey.cloud/apps/<name>/ (dev/README.md).
 set -euo pipefail
-usage() { echo "usage: bin/new-app <name> <subdomain> <image> <port>" >&2; exit 2; }
+usage() {
+  printf 'usage: bin/new-app <name> <subdomain> <image> <port>\n       bin/new-app --dev <name> <image> <port>\n' >&2
+  exit 2
+}
 root=$(cd "$(dirname "$0")/.." && pwd)
+
+# Prints compose file $1 with the include for apps/$2/compose.yml (project directory $3) added.
+with_include() {
+  awk -v entry="  - path: apps/$2/compose.yml\n    project_directory: $3" '
+    /^include:/ { in_inc=1; print; next }
+    in_inc && !/^  / { print entry; in_inc=0; done=1 }
+    { print }
+    END { if (in_inc && !done) print entry }
+  ' "$1"
+}
 
 new_dev_app() {
   [ $# -eq 3 ] || { echo "usage: bin/new-app --dev <name> <image> <port>" >&2; exit 2; }
@@ -23,6 +36,9 @@ new_dev_app() {
 
   saved=$(mktemp)
   cp "$dev/compose.yml" "$saved"
+  # Until the end, any exit (a failed check, an error, Ctrl-C) puts dev/ back as it was
+  trap 'rm -rf "$app_dir" "$route"; cat "$saved" > "$dev/compose.yml"; rm -f "$saved"' EXIT
+  trap 'exit 1' INT TERM HUP
   mkdir -p "$app_dir" "$(dirname "$route")"
   cat > "$app_dir/compose.yml" <<YAML
 services:
@@ -55,27 +71,17 @@ location /apps/$name/ {
     rewrite ^/apps/$name(/.*)\$ \$1 break;
     proxy_pass \$app;
     # The app's own root-relative redirects stay under its prefix
-    proxy_redirect ~^/(?!apps/$name/)(.*)\$ /apps/$name/\$1;
+    proxy_redirect ~^/(?!apps/$name(?![^/?]))(.*)\$ /apps/$name/\$1;
     proxy_set_header X-Forwarded-Prefix /apps/$name;
     include /etc/nginx/conf.d/proxy.inc;
 }
 NGINX
 
-  # cat >, not mv: keeps the file's mode
-  awk -v entry="  - path: apps/$name/compose.yml\n    project_directory: .." '
-    /^include:/ { in_inc=1; print; next }
-    in_inc && !/^  / { print entry; in_inc=0; done=1 }
-    { print }
-    END { if (in_inc && !done) print entry }
-  ' "$saved" > "$dev/compose.yml"
+  # Written in place, not with mv, to keep the file's mode
+  with_include "$saved" "$name" .. > "$dev/compose.yml"
 
-  if ! "$dev/check.py" "$dev/compose.yml" >&2; then
-    rm -rf "$app_dir" "$route"
-    cat "$saved" > "$dev/compose.yml"
-    rm -f "$saved"
-    echo "dev/check.py refused dev-$name, so nothing was added" >&2
-    exit 1
-  fi
+  "$dev/check.py" "$dev/compose.yml" >&2 || { echo "dev/check.py refused dev-$name, so nothing was added" >&2; exit 1; }
+  trap - EXIT INT TERM HUP
   rm -f "$saved"
   cat <<STEPS
 Created dev/apps/$name/compose.yml and dev/apps-proxy/routes/$name.conf, and added the include.
@@ -174,12 +180,7 @@ server {
 NGINX
 
 tmp=$(mktemp)
-awk -v entry="  - path: apps/$name/compose.yml\n    project_directory: ." '
-  /^include:/ { in_inc=1; print; next }
-  in_inc && !/^  / { print entry; in_inc=0; done=1 }
-  { print }
-  END { if (in_inc && !done) print entry }
-' "$root/compose.yml" > "$tmp" && mv "$tmp" "$root/compose.yml"
+with_include "$root/compose.yml" "$name" . > "$tmp" && mv "$tmp" "$root/compose.yml"
 
 domains=$(grep -ho 'server_name [^;]*;' "$root"/nginx/conf.d/*.conf | tr -d ';' | awk '{for (i = 2; i <= NF; i++) print $i}' | sort -u | sed 's/^/-d /' | tr '\n' ' ')
 cat <<STEPS
