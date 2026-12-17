@@ -27,7 +27,24 @@ network can open it (D-363).
 - **Access:** `nginx/conf.d/snippets/dev-only.inc` allows Tailscale and the LAN. The ACME
   challenge stays public so the cert can renew.
 
-## Add an app to dev
+## Add a test app
+
+`bin/new-app --dev <name> <image> <port>` puts an app at `https://dev.hupey.cloud/apps/<name>/`,
+open only from Tailscale and the home network, like the dev site. It writes `dev/apps/<name>/compose.yml`
+(service `dev-<name>`, 128 MB) and the route `dev/apps-proxy/routes/<name>.conf`, adds the
+include, and runs `dev/check.py`; when the check fails it takes them back out. No DNS record,
+certificate or prod change is needed. To remove an app, delete both files and the include.
+
+- **Route:** prod nginx sends `/apps/` to `dev-apps` (`dev/apps-proxy`, 32 MB), which strips
+  `/apps/<name>` and passes `X-Forwarded-Prefix`. It reloads within a few seconds when `routes/`
+  changes. The app's root-relative redirects get the prefix back. Links and assets must be relative
+  or honour the prefix; an app that needs its own host takes the steps below.
+- **Same origin:** every test app shares `dev.hupey.cloud` with the dev website, so its scripts
+  can read the dev website's cookies and call it as the signed-in user. Run only images you trust.
+- **Cases:** `dev/new-app-cases.sh` (input and output of `--dev`, prod output unchanged) and
+  `dev/apps-proxy-cases.sh` (prod nginx's dev site, `dev-apps` and an app in local Docker).
+
+## Add an app to dev with its own host
 
 1. Write `dev/apps/<app>/compose.yml` with `dev-` service names, a `mem_limit`, and
    `hupey_dev_network` as an external network.
@@ -41,7 +58,8 @@ network can open it (D-363).
 Prod nginx reads `nginx/conf.d` and the Authentik worker reads `authentik/blueprints` from the prod
 checkout (`main`). A dev site, its allow rule, the dev blueprint and `hupey_dev_network` take effect
 only once they reach `main` and prod deploys. Turn on the dev deploy switch (deploy/README.md)
-after that, or every dev deploy fails its health check.
+after that, or every dev deploy fails its health check. The `/apps/` rule also needs `main`: until
+prod deploys it, `/apps/` goes to the dev website.
 
 ## One-time steps (Alex)
 

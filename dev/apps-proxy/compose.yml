@@ -1,0 +1,17 @@
+services:
+  # Routes https://dev.hupey.cloud/apps/<name>/ to each test app (bin/new-app --dev).
+  # Prod nginx sends it only /apps/; routes/ holds one file per app.
+  dev-apps:
+    image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+    restart: unless-stopped
+    mem_limit: 32m
+    command: ["sh", "/etc/nginx/conf.d/run.sh"]
+    volumes:
+      - ./dev/apps-proxy:/etc/nginx/conf.d:ro
+    networks:
+      - hupey_dev_net
+
+networks:
+  hupey_dev_net:
+    external: true
+    name: hupey_dev_network
