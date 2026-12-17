@@ -188,7 +188,7 @@ Created apps/$name/compose.yml and nginx/conf.d/$domain.conf, and added the incl
 Next:
   1. Edit apps/$name/compose.yml: memory limit, volumes, secrets (\${VAR:?} names; add values with bin/secrets-edit prod).
   2. Check: docker compose config --quiet
-  3. Add a DNS record for $domain pointing at the Pi.
+  3. Add a public DNS record for $domain pointing at the home IP (Pi-hole already answers it at home).
   4. After deploy, add the name to the shared certificate:
      docker compose run --rm certbot certonly --webroot -w /var/www/certbot --cert-name hupey.cloud --expand $domains
 STEPS
