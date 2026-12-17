@@ -94,7 +94,7 @@
 				<p class="eyebrow">Admin · refreshes every 10 s</p>
 				<h1 class="h1">Containers</h1>
 			</div>
-			<a class="btn" href="https://auth.example.com/if/admin/" rel="noopener">
+			<a class="btn" href="https://auth.hupey.cloud/if/admin/" rel="noopener">
 				Open Authentik admin
 				<svg
 					width="16"

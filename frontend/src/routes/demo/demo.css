@@ -1,5 +1,23 @@
 /* Hard blocks style for the /demo prototype: white, black, green, red, blue and yellow.
    Ink on the coloured blocks is black. */
+@font-face {
+	font-family: 'Space Grotesk';
+	src: url('/fonts/SpaceGrotesk-Variable.woff2') format('woff2');
+	font-weight: 300 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Space Mono';
+	src: url('/fonts/SpaceMono-Regular.woff2') format('woff2');
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Space Mono';
+	src: url('/fonts/SpaceMono-Bold.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
 .hb {
 	--fg: #000;
 	--bg: #fff;

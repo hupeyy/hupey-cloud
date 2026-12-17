@@ -1,5 +1,6 @@
 <script>
 	import { page } from '$app/state';
+	import { signOut } from '@auth/sveltekit/client';
 	import { features } from '$lib/demo/features.js';
 	import './demo.css';
 
@@ -24,10 +25,12 @@
 </script>
 
 <svelte:head>
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link
-		rel="stylesheet"
-		href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap"
+		rel="preload"
+		href="/fonts/SpaceGrotesk-Variable.woff2"
+		as="font"
+		type="font/woff2"
+		crossorigin="anonymous"
 	/>
 </svelte:head>
 
@@ -98,7 +101,7 @@
 				>{data.isAdmin ? 'SA' : 'SU'}</span
 			>
 			<span>{data.isAdmin ? 'Sample admin' : 'Sample user'}</span>
-			<button class="nb sm" type="button" disabled title="Sign-out is not wired in the demo"
+			<button class="nb sm" type="button" onclick={() => signOut({ redirectTo: '/' })}
 				>Sign out</button
 			>
 		</div>
