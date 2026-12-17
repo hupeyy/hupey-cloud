@@ -15,7 +15,7 @@ cat > "$tmp/bin/curl" <<'EOF'
 #!/bin/bash
 printf '%s\n' "$*" >> "$STUB_CALLS"
 case "$*" in
-  *hupey.cloud*) [ "$STUB_SITE" = up ] ;;
+  *hupey.cloud*) [ "$STUB_SITE" = up ] || { echo "curl: (7) Failed to connect" >&2; exit 7; } ;;
   *) [ "$STUB_PING" = ok ] || { echo "curl: (6) Could not resolve host" >&2; exit 6; } ;;
 esac
 EOF
@@ -36,9 +36,9 @@ case_() {
   esac
   ! grep -q ntfy "$home/calls" || why+=" called ntfy;"
   if [ "$want_ping" != none ]; then
-    grep hupey.cloud "$home/calls" | grep -- '-f' | grep -- '-m ' |
+    grep hupey.cloud "$home/calls" | grep -E -- '(^| )-[a-zA-Z]*f' | grep -E -- '(^| )-m ' |
       grep -q -- '--resolve hupey.cloud:443:127.0.0.1' || why+=" site probe lacks -f, -m or --resolve to 127.0.0.1;"
-    grep hc-ping "$home/calls" | grep -- '-f' | grep -q -- '-m ' || why+=" ping lacks -f or -m;"
+    grep hc-ping "$home/calls" | grep -E -- '(^| )-[a-zA-Z]*f' | grep -qE -- '(^| )-m ' || why+=" ping lacks -f or -m;"
   fi
   if [ -z "$want_log" ]; then [ ! -s "$log" ] || why+=" logged on success;"
   else grep -q "$want_log" "$log" || why+=" log lacks '$want_log';"; fi
