@@ -15,9 +15,6 @@ services:
       MEALIE_API_TOKEN: ""
       # /demo: the new design over sample data, for review before it replaces the real pages
       DEMO_ENABLED: "true"
-    labels:
-      cloud.name: dev.hupey.cloud
-      cloud.url: https://dev.hupey.cloud
     networks:
       - hupey_dev_net
 

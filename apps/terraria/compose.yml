@@ -1,9 +1,6 @@
 services:
   terraria:
     image: hexlo/terraria-server-docker:latest@sha256:cca945b386dba4c493442d19a7a895ca23cd925c9900b89fab703332b5cc021a
-    labels:
-      cloud.name: Terraria
-      cloud.address: hupey.cloud:7777
     container_name: terraria
     restart: unless-stopped
     stdin_open: true

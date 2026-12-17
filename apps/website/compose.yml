@@ -18,9 +18,6 @@ services:
     # Reach auth.hupey.cloud via this host's nginx (router has no hairpin NAT)
     extra_hosts:
       - "auth.hupey.cloud:host-gateway"
-    labels:
-      cloud.name: hupey.cloud
-      cloud.url: https://hupey.cloud
     networks:
       - hupey_net
       - docker_api

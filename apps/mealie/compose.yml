@@ -4,9 +4,6 @@ services:
     image: ghcr.io/mealie-recipes/mealie:v3.28.0
     restart: unless-stopped
     mem_limit: 1000m
-    labels:
-      cloud.name: Mealie
-      cloud.url: https://recipes.hupey.cloud
     environment:
       TZ: America/New_York
       PUID: 1000

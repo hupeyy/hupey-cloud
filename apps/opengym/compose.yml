@@ -28,9 +28,6 @@ services:
     image: ghcr.io/duartesantos8/opengym-web:1.4.1
     restart: unless-stopped
     mem_limit: 100m
-    labels:
-      cloud.name: openGym
-      cloud.url: https://gym.hupey.cloud
     depends_on:
       - gym-api
     environment:
