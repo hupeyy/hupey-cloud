@@ -4,3 +4,5 @@ name: hupey-cloud-dev
 include:
   - path: apps/website/compose.yml
     project_directory: ..
+  - path: apps-proxy/compose.yml
+    project_directory: ..
