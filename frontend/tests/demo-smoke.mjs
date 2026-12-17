@@ -1,5 +1,5 @@
 // Smoke test for the /demo prototype. Needs `npm run dev` running.
-// Clicks every control in both roles and both themes, and checks text contrast on each screen.
+// Clicks every control in both roles, and checks text contrast on each screen.
 // Usage: node tests/demo-smoke.mjs [baseUrl] [screenshotDir]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -97,147 +97,135 @@ async function looksRight(label) {
 
 const heading = () => page.getByRole('heading', { level: 1 });
 
-for (const theme of ['Light', 'Dark']) {
-	for (const role of ['User', 'Admin']) {
-		const tag = `${theme.toLowerCase()}-${role.toLowerCase()}`;
+for (const role of ['User', 'Admin']) {
+	const tag = role.toLowerCase();
 
-		await check(`${tag}: theme and role switches`, async () => {
-			await page.goto(`${base}/demo`);
-			await choose('Theme', theme);
-			await choose('View as', role);
-			const bg = await page.locator('.hb').evaluate((e) => getComputedStyle(e).backgroundColor);
-			assert.equal(bg, theme === 'Dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
-		});
+	await check(`${tag}: role switch`, async () => {
+		await page.goto(`${base}/demo`);
+		await choose('View as', role);
+		const bg = await page.locator('.hb').evaluate((e) => getComputedStyle(e).backgroundColor);
+		assert.equal(bg, 'rgb(255, 255, 255)');
+	});
 
-		await check(`${tag}: home`, async () => {
-			await page.goto(`${base}/demo`);
-			assert.equal(await heading().textContent(), 'Take to the skies');
-			for (const f of ['Recipes', 'Gym', 'Minecraft', 'Terraria']) {
-				await page
-					.getByRole('link', { name: new RegExp(f) })
-					.first()
-					.waitFor();
-			}
-			await looksRight('home');
-			await shot(`${tag}-home`);
-		});
-
-		await check(`${tag}: features menu`, async () => {
-			await page.goto(`${base}/demo`);
-			const toggle = page.getByRole('button', { name: 'Features' });
-			await toggle.click();
-			assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-			await page.locator('#features-menu .mi').first().hover();
-			await looksRight('open menu');
-			await shot(`${tag}-menu`);
-			await page.keyboard.press('Escape');
-			assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-			assert.ok(await toggle.evaluate((e) => e === document.activeElement), 'focus back on toggle');
-			await toggle.click();
-			await page.locator('#features-menu').getByRole('link', { name: 'Gym' }).click();
-			await page.waitForURL('**/demo/features/gym');
-			assert.equal(await heading().textContent(), 'Gym');
-			assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-		});
-
-		for (const f of ['recipes', 'gym', 'minecraft', 'terraria']) {
-			await check(`${tag}: feature ${f}, every tool`, async () => {
-				await page.goto(`${base}/demo/features/${f}`);
-				const cards = page.locator('article.card');
-				assert.ok((await cards.count()) >= 2, 'too few cards');
-				const adminBadges = await page.getByText('Admins only').count();
-				if (role === 'User') assert.equal(adminBadges, 0, 'user sees admin-only tools');
-				else assert.equal(await page.getByText('Room for the next tool').count(), 1);
-				for (const form of await page.locator('article form').all()) {
-					await form
-						.locator('input')
-						.fill(f === 'recipes' ? 'https://recipes.example.com/soup' : 'Squat 60 kg x 5');
-					await form.getByRole('button').click();
-				}
-				for (const b of await page.locator('article > button.btn').all()) await b.click();
-				for (const b of await page.getByRole('button', { name: 'Copy' }).all()) {
-					await b.click();
-					await page.getByRole('button', { name: 'Copied' }).first().waitFor();
-				}
-				for (const code of await page.locator('.copy code').all()) {
-					const lines = await code.evaluate((e) =>
-						Math.round(
-							e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '20')
-						)
-					);
-					assert.ok(lines <= 2, 'copy value wraps');
-					assert.equal(
-						await code.evaluate((e) => e.scrollWidth <= e.clientWidth),
-						true,
-						'copy value is cut off'
-					);
-				}
-				const expected = await page.locator('article form, article > button.btn').count();
-				assert.equal(await page.getByRole('status').count(), expected, 'a tool gave no result');
-				await looksRight(f);
-				await shot(`${tag}-feature-${f}`);
-			});
+	await check(`${tag}: home`, async () => {
+		await page.goto(`${base}/demo`);
+		assert.equal(await heading().textContent(), 'Take to the skies');
+		for (const f of ['Recipes', 'Gym', 'Minecraft', 'Terraria']) {
+			await page
+				.getByRole('link', { name: new RegExp(f) })
+				.first()
+				.waitFor();
 		}
+		await looksRight('home');
+		await shot(`${tag}-home`);
+	});
 
-		await check(`${tag}: containers, every control`, async () => {
-			await page.goto(`${base}/demo/containers`);
-			const tables = await page.getByRole('table').count();
-			const authentik = await page.getByRole('link', { name: /Authentik admin/ }).count();
-			if (role === 'User') {
-				assert.equal(tables, 0, 'user sees the control table');
-				assert.equal(authentik, 0, 'user sees the Authentik link');
-				await looksRight('user containers');
-				await shot(`${tag}-containers`);
-				return;
+	await check(`${tag}: features menu`, async () => {
+		await page.goto(`${base}/demo`);
+		const toggle = page.getByRole('button', { name: 'Features' });
+		await toggle.click();
+		assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+		await page.locator('#features-menu .mi').first().hover();
+		await looksRight('open menu');
+		await shot(`${tag}-menu`);
+		await page.keyboard.press('Escape');
+		assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+		assert.ok(await toggle.evaluate((e) => e === document.activeElement), 'focus back on toggle');
+		await toggle.click();
+		await page.locator('#features-menu').getByRole('link', { name: 'Gym' }).click();
+		await page.waitForURL('**/demo/features/gym');
+		assert.equal(await heading().textContent(), 'Gym');
+		assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+	});
+
+	for (const f of ['recipes', 'gym', 'minecraft', 'terraria']) {
+		await check(`${tag}: feature ${f}, every tool`, async () => {
+			await page.goto(`${base}/demo/features/${f}`);
+			const cards = page.locator('article.card');
+			assert.ok((await cards.count()) >= 2, 'too few cards');
+			const adminBadges = await page.getByText('Admins only').count();
+			if (role === 'User') assert.equal(adminBadges, 0, 'user sees admin-only tools');
+			else assert.equal(await page.getByText('Room for the next tool').count(), 1);
+			for (const form of await page.locator('article form').all()) {
+				await form
+					.locator('input')
+					.fill(f === 'recipes' ? 'https://recipes.example.com/soup' : 'Squat 60 kg x 5');
+				await form.getByRole('button').click();
 			}
-			assert.equal(tables, 1);
-			assert.equal(authentik, 1);
-			await looksRight('admin containers');
-			await shot(`${tag}-containers`);
-			const stopIcon = page.getByRole('button', { name: 'Stop mealie', exact: true });
-			assert.equal(
-				await stopIcon.evaluate((e) => getComputedStyle(e).backgroundColor),
-				'rgb(255, 45, 45)'
-			);
-			await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
-			await looksRight('stop confirm');
-			await page.getByRole('button', { name: 'Cancel' }).click();
-			await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
-			const red = 'rgb(255, 45, 45)';
-			const bgOf = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
-			assert.equal(await bgOf(page.getByRole('button', { name: 'Stop', exact: true })), red);
-			await page.getByRole('button', { name: 'Stop', exact: true }).click();
-			await page.getByText('Sample admin stopped mealie').waitFor();
-			await page.getByRole('button', { name: 'Start mealie', exact: true }).click();
-			await looksRight('busy');
-			await page.getByText('Sample admin started mealie').waitFor();
-			await page.getByRole('button', { name: 'Restart pihole' }).click();
-			await page.getByText('Sample admin restarted pihole').waitFor();
-			await page.getByRole('button', { name: 'Update gym-web' }).click();
-			await page.getByText('Sample admin updated gym-web').waitFor();
-			await page.getByRole('button', { name: 'Logs for mc' }).click();
-			await page.getByRole('region', { name: 'Logs for mc' }).waitFor();
-			await looksRight('logs');
-			await shot(`${tag}-containers-actions`);
-			await page.getByRole('button', { name: 'Close' }).click();
-			assert.equal(await page.getByRole('region', { name: 'Logs for mc' }).count(), 0);
-			assert.equal(
-				await page.getByRole('button', { name: 'Stop authentik-server' }).count(),
-				0,
-				'locked'
-			);
+			for (const b of await page.locator('article > button.btn').all()) await b.click();
+			for (const b of await page.getByRole('button', { name: 'Copy' }).all()) {
+				await b.click();
+				await page.getByRole('button', { name: 'Copied' }).first().waitFor();
+			}
+			for (const code of await page.locator('.copy code').all()) {
+				const lines = await code.evaluate((e) =>
+					Math.round(
+						e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || '20')
+					)
+				);
+				assert.ok(lines <= 2, 'copy value wraps');
+				assert.equal(
+					await code.evaluate((e) => e.scrollWidth <= e.clientWidth),
+					true,
+					'copy value is cut off'
+				);
+			}
+			const expected = await page.locator('article form, article > button.btn').count();
+			assert.equal(await page.getByRole('status').count(), expected, 'a tool gave no result');
+			await looksRight(f);
+			await shot(`${tag}-feature-${f}`);
 		});
 	}
-}
 
-await check('Auto theme follows the OS setting', async () => {
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await page.goto(`${base}/demo`);
-	await choose('Theme', 'Auto');
-	const bg = await page.locator('.hb').evaluate((e) => getComputedStyle(e).backgroundColor);
-	assert.equal(bg, 'rgb(0, 0, 0)');
-	await page.emulateMedia({ colorScheme: 'light' });
-});
+	await check(`${tag}: containers, every control`, async () => {
+		await page.goto(`${base}/demo/containers`);
+		const tables = await page.getByRole('table').count();
+		const authentik = await page.getByRole('link', { name: /Authentik admin/ }).count();
+		if (role === 'User') {
+			assert.equal(tables, 0, 'user sees the control table');
+			assert.equal(authentik, 0, 'user sees the Authentik link');
+			await looksRight('user containers');
+			await shot(`${tag}-containers`);
+			return;
+		}
+		assert.equal(tables, 1);
+		assert.equal(authentik, 1);
+		await looksRight('admin containers');
+		await shot(`${tag}-containers`);
+		const stopIcon = page.getByRole('button', { name: 'Stop mealie', exact: true });
+		assert.equal(
+			await stopIcon.evaluate((e) => getComputedStyle(e).backgroundColor),
+			'rgb(255, 45, 45)'
+		);
+		await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
+		await looksRight('stop confirm');
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await page.getByRole('button', { name: 'Stop mealie', exact: true }).click();
+		const red = 'rgb(255, 45, 45)';
+		const bgOf = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
+		assert.equal(await bgOf(page.getByRole('button', { name: 'Stop', exact: true })), red);
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		await page.getByText('Sample admin stopped mealie').waitFor();
+		await page.getByRole('button', { name: 'Start mealie', exact: true }).click();
+		await looksRight('busy');
+		await page.getByText('Sample admin started mealie').waitFor();
+		await page.getByRole('button', { name: 'Restart pihole' }).click();
+		await page.getByText('Sample admin restarted pihole').waitFor();
+		await page.getByRole('button', { name: 'Update gym-web' }).click();
+		await page.getByText('Sample admin updated gym-web').waitFor();
+		await page.getByRole('button', { name: 'Logs for mc' }).click();
+		await page.getByRole('region', { name: 'Logs for mc' }).waitFor();
+		await looksRight('logs');
+		await shot(`${tag}-containers-actions`);
+		await page.getByRole('button', { name: 'Close' }).click();
+		assert.equal(await page.getByRole('region', { name: 'Logs for mc' }).count(), 0);
+		assert.equal(
+			await page.getByRole('button', { name: 'Stop authentik-server' }).count(),
+			0,
+			'locked'
+		);
+	});
+}
 
 await check('unknown feature is a 404', async () => {
 	const res = await page.goto(`${base}/demo/features/nope`);

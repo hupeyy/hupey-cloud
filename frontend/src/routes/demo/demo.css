@@ -1,22 +1,11 @@
 /* Hard blocks style for the /demo prototype: white, black, green, red, blue and yellow.
-   Dark mode ("neon edges"): black and white swap, red and green swap, yellow becomes purple and
-   blue becomes orange, and the colour moves to edges and shadows. Stop stays red in both. */
+   Ink on the coloured blocks is black. */
 .hb {
 	--fg: #000;
 	--bg: #fff;
 	--muted: #444;
 	--hdr-hover: #333;
 	--hdr-dim: #d4d4d4;
-	--hdr-line: transparent;
-	--proto-line: var(--fg);
-	--slab: var(--fg);
-	--on-slab: var(--bg);
-	--band-line: transparent;
-	--thead-bg: var(--fg);
-	--thead-fg: var(--bg);
-	--logs-line: var(--fg);
-	--card-shadow: var(--fg);
-	--ucard-shadow: var(--fg);
 	--ink: #000;
 	--ok: #22c55e;
 	--bad: #ff2d2d;
@@ -55,7 +44,7 @@
 	align-items: center;
 	gap: 12px 16px;
 	padding: 8px max(16px, 3vw);
-	border-bottom: 3px solid var(--proto-line);
+	border-bottom: 3px solid var(--fg);
 }
 .tag {
 	padding: 2px 8px;
@@ -96,9 +85,8 @@
 	gap: 8px 24px;
 	min-height: 72px;
 	padding: 12px max(16px, 3vw);
-	background: #000;
-	color: #fff;
-	box-shadow: 0 3px 0 var(--hdr-line);
+	background: var(--fg);
+	color: var(--bg);
 }
 .brand {
 	display: inline-flex;
@@ -125,9 +113,9 @@
 	gap: 8px;
 	min-height: 44px;
 	padding: 0 16px;
-	border: 2px solid #fff;
+	border: 2px solid var(--bg);
 	background: transparent;
-	color: #fff;
+	color: var(--bg);
 	font:
 		700 15px 'Space Grotesk',
 		sans-serif;
@@ -163,7 +151,7 @@
 	list-style: none;
 	background: var(--bg);
 	border: 3px solid var(--fg);
-	box-shadow: 8px 8px 0 var(--card-shadow);
+	box-shadow: 8px 8px 0 var(--fg);
 }
 .mi {
 	display: flex;
@@ -326,7 +314,7 @@ li:last-child .mi {
 	gap: 10px;
 	padding: 20px 22px;
 	border: 3px solid var(--fg);
-	box-shadow: 8px 8px 0 var(--card-shadow);
+	box-shadow: 8px 8px 0 var(--fg);
 	background: var(--bg);
 }
 .card h3 {
@@ -487,8 +475,8 @@ li:last-child .mi {
 	vertical-align: middle;
 }
 .t thead th {
-	background: var(--thead-bg);
-	color: var(--thead-fg);
+	background: var(--fg);
+	color: var(--bg);
 	font: 700 13px var(--mono);
 	text-transform: uppercase;
 }
@@ -560,9 +548,9 @@ li:last-child .mi {
 	flex-direction: column;
 	gap: 12px;
 	padding: 18px 20px;
-	background: var(--slab);
-	color: var(--on-slab);
-	border: 3px solid var(--logs-line);
+	background: var(--fg);
+	color: var(--bg);
+	border: 3px solid var(--fg);
 	box-shadow: 8px 8px 0 var(--info);
 }
 .logs pre {
@@ -591,9 +579,8 @@ li:last-child .mi {
 .band {
 	margin: -40px calc(-1 * max(16px, 5vw)) 0;
 	padding: 72px max(16px, 5vw) 64px;
-	background: var(--slab);
-	color: var(--on-slab);
-	box-shadow: 0 3px 0 var(--band-line);
+	background: var(--fg);
+	color: var(--bg);
 }
 .band .h1 {
 	max-width: 14ch;
@@ -618,7 +605,7 @@ li:last-child .mi {
 	min-height: 132px;
 	padding: 20px;
 	border: 3px solid var(--fg);
-	box-shadow: 8px 8px 0 var(--card-shadow);
+	box-shadow: 8px 8px 0 var(--fg);
 	text-decoration: none;
 }
 .ftile:hover {
@@ -638,7 +625,7 @@ li:last-child .mi {
 	gap: 10px;
 	padding: 18px 20px;
 	border: 3px solid var(--fg);
-	box-shadow: 8px 8px 0 var(--ucard-shadow);
+	box-shadow: 8px 8px 0 var(--fg);
 }
 .ucard.down {
 	background: var(--bad);
@@ -649,55 +636,6 @@ li:last-child .mi {
 	align-items: center;
 	gap: 12px;
 	font-size: 15px;
-}
-
-.hb[data-theme='dark'] {
-	--fg: #fff;
-	--bg: #000;
-	--muted: #bdbdbd;
-	--ok: #ff2d2d;
-	--bad: #22c55e;
-	--warn: #b98cff;
-	--info: #ff8a1f;
-	--focus: #ff8a1f;
-	--hdr-hover: #222;
-	--hdr-dim: #cfcfcf;
-	--hdr-line: var(--info);
-	--proto-line: #333;
-	--slab: #000;
-	--on-slab: #fff;
-	--band-line: var(--warn);
-	--thead-bg: var(--info);
-	--thead-fg: #000;
-	--logs-line: var(--info);
-	--card-shadow: var(--info);
-	--ucard-shadow: var(--warn);
-	color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-	.hb:not([data-theme]) {
-		--fg: #fff;
-		--bg: #000;
-		--muted: #bdbdbd;
-		--ok: #ff2d2d;
-		--bad: #22c55e;
-		--warn: #b98cff;
-		--info: #ff8a1f;
-		--focus: #ff8a1f;
-		--hdr-hover: #222;
-		--hdr-dim: #cfcfcf;
-		--hdr-line: var(--info);
-		--proto-line: #333;
-		--slab: #000;
-		--on-slab: #fff;
-		--band-line: var(--warn);
-		--thead-bg: var(--info);
-		--thead-fg: #000;
-		--logs-line: var(--info);
-		--card-shadow: var(--info);
-		--ucard-shadow: var(--warn);
-		color-scheme: dark;
-	}
 }
 
 /* Text on a coloured block is black in both themes. */

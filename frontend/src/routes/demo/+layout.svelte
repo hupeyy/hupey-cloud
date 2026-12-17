@@ -33,24 +33,14 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="hb" data-theme={data.theme}>
-	<form class="proto" method="POST" action="/demo/prefs">
+<div class="hb">
+	<form class="proto" method="POST" action="/demo/role">
 		<strong class="tag">Prototype</strong>
 		<span>View as</span>
 		<input type="hidden" name="back" value={path} />
 		<div class="seg-group" role="group" aria-label="View as">
 			<button class="seg" name="role" value="user" aria-pressed={!data.isAdmin}>User</button>
 			<button class="seg" name="role" value="admin" aria-pressed={data.isAdmin}>Admin</button>
-		</div>
-		<span>Theme</span>
-		<div class="seg-group" role="group" aria-label="Theme">
-			<button class="seg" name="theme" value="light" aria-pressed={data.theme === 'light'}
-				>Light</button
-			>
-			<button class="seg" name="theme" value="dark" aria-pressed={data.theme === 'dark'}
-				>Dark</button
-			>
-			<button class="seg" name="theme" value="auto" aria-pressed={data.theme === null}>Auto</button>
 		</div>
 		<span class="proto-note"
 			>Sample data only. Sign-in is Authentik; the role comes from the admin group.</span
