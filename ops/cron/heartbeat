@@ -8,7 +8,7 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 log=$HOME/.local/state/hupey-cloud/heartbeat.log
 mkdir -p "${log%/*}"
-note() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $1" >> "$log"; }
+note() { echo "[$(date +%Y-%m-%dT%H:%M:%S%z)] $1" >> "$log"; }
 
 sops_bin=$(command -v sops || echo "$HOME/.local/bin/sops")
 url=$("$sops_bin" decrypt --extract '["HEALTHCHECKS_PING_URL"]' "$root/secrets/prod.sops.env" 2>/dev/null) ||

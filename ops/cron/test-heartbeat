@@ -35,6 +35,11 @@ case_() {
     *) grep -qE "(^| )${secret_url}${want_ping}( |$)" "$home/calls" || why+=" no ping to <url>$want_ping;" ;;
   esac
   ! grep -q ntfy "$home/calls" || why+=" called ntfy;"
+  if [ "$want_ping" != none ]; then
+    grep hupey.cloud "$home/calls" | grep -- '-f' | grep -- '-m ' |
+      grep -q -- '--resolve hupey.cloud:443:127.0.0.1' || why+=" site probe lacks -f, -m or --resolve to 127.0.0.1;"
+    grep hc-ping "$home/calls" | grep -- '-f' | grep -q -- '-m ' || why+=" ping lacks -f or -m;"
+  fi
   if [ -z "$want_log" ]; then [ ! -s "$log" ] || why+=" logged on success;"
   else grep -q "$want_log" "$log" || why+=" log lacks '$want_log';"; fi
   ! grep -q SECRET-UUID "$log" "$home/out" || why+=" ping URL leaked;"
