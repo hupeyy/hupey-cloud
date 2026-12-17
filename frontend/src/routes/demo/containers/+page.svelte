@@ -113,7 +113,7 @@
 				<div class="num">{running} / {rows.length}</div>
 				<div>containers running, 9 apps</div>
 			</div>
-			<div class="tile">
+			<div class="tile info">
 				<div class="num">{mb(memUsed)}</div>
 				<div>memory used of {HOST_MEMORY}</div>
 			</div>
