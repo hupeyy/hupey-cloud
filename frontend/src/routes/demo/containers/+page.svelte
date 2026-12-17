@@ -139,13 +139,13 @@
 					{#each rows as c (c.name)}
 						<tr>
 							<th scope="row">{c.app}</th>
-							<td>
+							<td class="t-name">
 								<div class="mem">
 									<code>{c.name}</code>
 									{#if c.update}<span class="upd">update available</span>{/if}
 								</div>
 							</td>
-							<td>
+							<td data-label="State">
 								<span class="st" class:bad={isDown(c)}>
 									<span
 										class="sq"
@@ -156,8 +156,8 @@
 									{isDown(c) ? 'exited (0)' : c.state}
 								</span>
 							</td>
-							<td>{c.up ?? '–'}</td>
-							<td>
+							<td data-label="Uptime">{c.up ?? '–'}</td>
+							<td class="t-mem" data-label="Memory">
 								<div class="mem">
 									<span>{mb(c.mem)}</span>
 									<span class="mem-track"
@@ -168,7 +168,7 @@
 									>
 								</div>
 							</td>
-							<td>
+							<td class="t-acts">
 								{#if confirming === c.name}
 									<div class="acts">
 										<span>Stop {c.name}?</span>

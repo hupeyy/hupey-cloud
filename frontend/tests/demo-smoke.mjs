@@ -227,6 +227,81 @@ for (const role of ['User', 'Admin']) {
 	});
 }
 
+const devices = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 } };
+for (const [device, viewport] of Object.entries(devices)) {
+	const small = await browser.newContext({ viewport });
+	const p = await small.newPage();
+	p.on('pageerror', (err) => consoleErrors.push(err.message));
+
+	await check(`${device}: logo link is 44 px tall`, async () => {
+		await p.goto(`${base}/demo`);
+		const h = await p.locator('.brand').evaluate((e) => e.getBoundingClientRect().height);
+		assert.ok(h >= 44, `logo link is ${h} px`);
+	});
+
+	if (device === 'phone') {
+		await check('phone: header ends by 190 px', async () => {
+			await p.goto(`${base}/demo`);
+			const bottom = await p.locator('.hdr').evaluate((e) => e.getBoundingClientRect().bottom);
+			assert.ok(bottom <= 190, `header ends at ${bottom} px`);
+		});
+		await check('phone: home banner has no tall gap above the heading', async () => {
+			await p.goto(`${base}/demo`);
+			const gap = await p.evaluate(
+				() =>
+					document.querySelector('.band .h1').getBoundingClientRect().top -
+					document.querySelector('.band').getBoundingClientRect().top
+			);
+			assert.ok(gap <= 48, `gap is ${gap} px`);
+		});
+	}
+
+	await check(`${device}: admin containers fit the screen`, async () => {
+		await p.goto(`${base}/demo`);
+		await p
+			.getByRole('group', { name: 'View as' })
+			.getByRole('button', { name: 'Admin', exact: true })
+			.click();
+		await p.waitForLoadState('networkidle');
+		await p.goto(`${base}/demo/containers`);
+		const offScreen = await p.evaluate(() => {
+			const out = [];
+			for (const row of document.querySelectorAll('.t tbody tr')) {
+				for (const el of row.querySelectorAll('td, th, .ib')) {
+					const r = el.getBoundingClientRect();
+					if (r.width === 0) continue;
+					if (r.left < 0 || r.right > innerWidth)
+						out.push(el.getAttribute('aria-label') ?? el.textContent.trim().slice(0, 20));
+				}
+			}
+			return out;
+		});
+		assert.deepEqual(offScreen.slice(0, 5), [], `${offScreen.length} off screen`);
+		const scrolls = await p.locator('.t-wrap').evaluate((e) => e.scrollWidth > e.clientWidth);
+		assert.equal(scrolls, false, 'table scrolls sideways');
+		const labels = await p
+			.locator('.t tbody tr')
+			.first()
+			.locator('td')
+			.evaluateAll((tds) => tds.map((td) => getComputedStyle(td, '::before').content).join(' '));
+		for (const l of ['State', 'Uptime', 'Memory']) assert.match(labels, new RegExp(l));
+		await p.getByRole('button', { name: 'Restart pihole' }).click();
+		await p.getByText('Sample admin restarted pihole').waitFor();
+		if (shots)
+			await p.screenshot({ path: `${shots}/${device}-admin-containers.png`, fullPage: true });
+	});
+
+	if (device === 'tablet') {
+		await check('tablet: summary tiles on one row', async () => {
+			const tops = await p
+				.locator('.tiles > .tile')
+				.evaluateAll((ts) => ts.map((t) => Math.round(t.getBoundingClientRect().top)));
+			assert.equal(new Set(tops).size, 1, `tile tops ${tops}`);
+		});
+	}
+	await small.close();
+}
+
 await check('unknown feature is a 404', async () => {
 	const res = await page.goto(`${base}/demo/features/nope`);
 	assert.equal(res.status(), 404);
