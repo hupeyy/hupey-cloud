@@ -63,6 +63,7 @@ const docker = createServer((req, res) => {
 	}
 	if (what === 'logs') {
 		if (c.name === 'gone') return ((res.statusCode = 404), json({ message: 'No such container' }));
+		if (c.name === 'nginx') return setTimeout(() => res.end(framed('slow nginx line')), 1_000);
 		const tail = Number(url.searchParams.get('tail'));
 		return res.end(framed(LOG.split('\n').slice(-tail).join('\n')));
 	}
@@ -173,6 +174,16 @@ try {
 		const back = admin.getByRole('button', { name: 'Logs for mealie' });
 		assert.equal(await back.evaluate((b) => b === document.activeElement), true);
 		if (shots) await admin.screenshot({ path: `${shots}/containers-logs.png`, fullPage: true });
+	});
+
+	await check('admin: a slow logs reply does not replace logs opened after it', async () => {
+		await admin.goto(`${base}/containers`);
+		await admin.getByRole('button', { name: 'Logs for nginx' }).click();
+		await admin.getByRole('button', { name: 'Logs for mealie' }).click();
+		await admin.getByRole('region', { name: 'Logs for mealie' }).locator('pre').waitFor();
+		await admin.waitForTimeout(1_500);
+		const pre = admin.getByRole('region', { name: 'Logs for mealie' }).locator('pre');
+		assert.doesNotMatch(await pre.innerText(), /slow nginx/);
 	});
 
 	await check('admin: Logs for a container Docker no longer has says so', async () => {

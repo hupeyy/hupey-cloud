@@ -24,7 +24,9 @@ async function api(path) {
 export const LOG_LINES = 100;
 
 export async function containerLogs(name) {
-	if (!isContainerName(name)) throw new Error('Not a container name.');
+	if (!isContainerName(name)) {
+		throw Object.assign(new Error('Not a container name.'), { status: 400 });
+	}
 	const res = await request(`/containers/${name}/logs?stdout=1&stderr=1&tail=${LOG_LINES}`);
 	return lastLines(demuxDockerLogs(await res.arrayBuffer()), LOG_LINES);
 }
