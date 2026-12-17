@@ -2,22 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekRange, mealRows, shoppingRows } from '../../src/lib/pages/mealie-week.js';
 
+const NY = 'America/New_York';
+
 test('weekRange runs Monday to Sunday around the given day', () => {
-	assert.deepEqual(weekRange(new Date('2026-12-16T12:00:00')), {
-		start: '2026-12-14',
-		end: '2026-12-20'
-	});
-	assert.deepEqual(weekRange(new Date('2026-12-20T23:00:00')), {
-		start: '2026-12-14',
-		end: '2026-12-20'
-	});
-	assert.deepEqual(weekRange(new Date('2026-12-14T00:30:00')), {
-		start: '2026-12-14',
-		end: '2026-12-20'
-	});
-	assert.deepEqual(weekRange(new Date('2027-01-01T08:00:00')), {
+	const week = { start: '2026-12-14', end: '2026-12-20' };
+	assert.deepEqual(weekRange(new Date('2026-12-16T17:00:00Z'), NY), week);
+	assert.deepEqual(weekRange(new Date('2026-12-14T05:30:00Z'), NY), week);
+	assert.deepEqual(weekRange(new Date('2027-01-01T13:00:00Z'), NY), {
 		start: '2026-12-28',
 		end: '2027-01-03'
+	});
+});
+
+test('weekRange uses the given time zone, not the server zone', () => {
+	const sundayEveningInNewYork = new Date('2026-12-21T01:30:00Z');
+	assert.deepEqual(weekRange(sundayEveningInNewYork, NY), {
+		start: '2026-12-14',
+		end: '2026-12-20'
+	});
+	assert.deepEqual(weekRange(sundayEveningInNewYork, 'UTC'), {
+		start: '2026-12-21',
+		end: '2026-12-27'
 	});
 });
 
@@ -57,4 +62,24 @@ test('shoppingRows: unchecked items only, quantity and name from display fields'
 test('shoppingRows: no list gives no rows', () => {
 	assert.deepEqual(shoppingRows(null), []);
 	assert.deepEqual(shoppingRows({}), []);
+});
+
+test('shoppingRows: rounds float quantities and drops the amount on note-only items', () => {
+	const list = {
+		listItems: [
+			{
+				checked: false,
+				quantity: 0.3333333333333333,
+				unit: { name: 'cup' },
+				food: { name: 'flour' }
+			},
+			{ checked: false, quantity: 1, note: 'milk' },
+			{ checked: false, quantity: 2.5, food: { name: 'eggs' } }
+		]
+	};
+	assert.deepEqual(shoppingRows(list), [
+		['0.33 cup', 'flour'],
+		['', 'milk'],
+		['2.5', 'eggs']
+	]);
 });

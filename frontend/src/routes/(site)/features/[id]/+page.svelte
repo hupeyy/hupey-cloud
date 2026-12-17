@@ -3,11 +3,14 @@
 	const f = $derived(data.feature);
 	const up = $derived(f.status === 'Running');
 
-	let copied = $state(null);
+	let copyResult = $state(null);
 	async function copy(value) {
-		await navigator.clipboard?.writeText(value).catch(() => {});
-		copied = value;
-		setTimeout(() => (copied = null), 1500);
+		const done = await navigator.clipboard?.writeText(value).then(
+			() => 'Copied',
+			() => 'Copy failed'
+		);
+		copyResult = { value, label: done ?? 'Copy failed' };
+		setTimeout(() => (copyResult = null), 1500);
 	}
 </script>
 
@@ -19,6 +22,7 @@
 			<p class="eyebrow">Feature · runs on {f.appName}</p>
 			<h1 class="h1">{f.label}</h1>
 			<p class="desc">{f.description}</p>
+			{#if data.statusError}<p class="muted" role="status">{data.statusError}</p>{/if}
 		</div>
 		<div class="hero-r">
 			<span class="pill" class:wait={!up}>
@@ -61,7 +65,7 @@
 						<div class="copy">
 							<code>{tool.value}</code>
 							<button class="btn2" onclick={() => copy(tool.value)}
-								>{copied === tool.value ? 'Copied' : 'Copy'}</button
+								>{copyResult?.value === tool.value ? copyResult.label : 'Copy'}</button
 							>
 						</div>
 					{:else if tool.kind === 'link'}

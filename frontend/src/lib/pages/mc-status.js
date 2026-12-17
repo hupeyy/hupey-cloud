@@ -62,7 +62,12 @@ export function readStatus(buf) {
 		throw new Error('Minecraft status: no players');
 	return {
 		online: players.online,
-		max: players.max,
+		max: typeof players.max === 'number' ? players.max : null,
 		names: (players.sample ?? []).slice(0, MAX_NAMES).map((p) => String(p.name))
 	};
+}
+
+export function onlineLine({ online, max }) {
+	if (max !== null) return `${online} of ${max} players.`;
+	return `${online} ${online === 1 ? 'player' : 'players'} online.`;
 }

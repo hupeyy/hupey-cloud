@@ -1,8 +1,23 @@
-const CONFIG_FILES = 'com.docker.compose.project.config_files';
-const APP_FOLDER = /\/apps\/([a-z0-9-]+)\/compose\.yml(?:,|$)/;
+// Every container carries the root compose.yml in its config_files label (apps come in through
+// include:), so the service name is what tells the apps apart. A new service needs a line here.
+const APP_OF_SERVICE = new Map([
+	['authentik-db', 'authentik'],
+	['authentik-server', 'authentik'],
+	['authentik-worker', 'authentik'],
+	['mealie', 'mealie'],
+	['mc', 'minecraft'],
+	['nginx', 'nginx'],
+	['certbot', 'nginx'],
+	['gym-api', 'opengym'],
+	['gym-web', 'opengym'],
+	['pihole', 'pihole'],
+	['terraria', 'terraria'],
+	['frontend', 'website'],
+	['docker-proxy', 'website']
+]);
 
 export function appOf(labels) {
-	return labels?.[CONFIG_FILES]?.match(APP_FOLDER)?.[1] ?? null;
+	return APP_OF_SERVICE.get(labels?.['com.docker.compose.service']) ?? null;
 }
 
 export function appStatus(containers, app) {

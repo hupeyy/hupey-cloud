@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { varint, handshake, readStatus } from '../../src/lib/pages/mc-status.js';
+import { varint, handshake, readStatus, onlineLine } from '../../src/lib/pages/mc-status.js';
 
 // A status response frame: length, packet id 0, string length, JSON.
 function frame(json) {
@@ -56,4 +56,15 @@ test('readStatus caps names so a huge sample list cannot flood the page', () => 
 	const sample = Array.from({ length: 50 }, (_, i) => ({ name: `p${i}` }));
 	const r = readStatus(frame(JSON.stringify({ players: { online: 50, max: 50, sample } })));
 	assert.equal(r.names.length, 12);
+});
+
+test('readStatus: a reply without a numeric max gives max null', () => {
+	const status = readStatus(frame(JSON.stringify({ players: { online: 2 } })));
+	assert.equal(status.max, null);
+});
+
+test('onlineLine says how many play, with the max only when known', () => {
+	assert.equal(onlineLine({ online: 2, max: 20 }), '2 of 20 players.');
+	assert.equal(onlineLine({ online: 1, max: null }), '1 player online.');
+	assert.equal(onlineLine({ online: 0, max: null }), '0 players online.');
 });

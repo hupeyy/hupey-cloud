@@ -138,6 +138,23 @@ await check('gym: Open openGym goes to gym.hupey.cloud', async () => {
 	);
 });
 
+await check('feature page: Docker unreachable shows the status line', async () => {
+	await page.goto(`${base}/features/gym`);
+	await page.getByText('Could not reach Docker').waitFor();
+});
+
+await check('copy: a failed clipboard write does not say Copied', async () => {
+	const p = await browser.newPage();
+	await p.addInitScript(() => {
+		navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+	});
+	await p.goto(`${base}/features/minecraft`);
+	await p.getByRole('button', { name: 'Copy' }).click();
+	await p.getByRole('button', { name: 'Copy failed' }).waitFor();
+	assert.equal(await p.getByRole('button', { name: 'Copied' }).count(), 0);
+	await p.close();
+});
+
 await check('unknown feature is a 404', async () => {
 	const res = await page.goto(`${base}/features/nope`);
 	assert.equal(res.status(), 404);
@@ -151,6 +168,47 @@ await check('portfolio still renders with its own menu', async () => {
 	assert.equal(await other.locator('.hb').count(), 0);
 	await other.close();
 });
+
+for (const path of ['/model-preview', '/login', '/account']) {
+	await check(`${path} still renders in its own style`, async () => {
+		const other = await browser.newPage();
+		const res = await other.goto(`${base}${path}`);
+		assert.equal(res.status(), 200);
+		assert.equal(await other.locator('.hb').count(), 0);
+		await other.close();
+	});
+}
+
+const LAYOUT = ['display', 'font-size', 'grid-template-columns', 'gap', 'justify-content'];
+const layoutOf = (p) =>
+	p.evaluate(
+		(props) =>
+			[...document.body.querySelectorAll('*')].map((el) =>
+				props.map((n) => getComputedStyle(el).getPropertyValue(n)).join('|')
+			),
+		LAYOUT
+	);
+
+// Layout CSS stays in the page after client-side navigation, so the old pages must not change.
+for (const [from, link, to] of [
+	['/', 'See my work', '/portfolio'],
+	['/features/recipes', 'Open the importer', '/recipes/import'],
+	['/features/gym', 'Containers', '/containers']
+]) {
+	await check(`${to} looks the same when reached from ${from}`, async () => {
+		const p = await browser.newPage();
+		await p.goto(`${base}${to}`);
+		await p.waitForLoadState('networkidle');
+		const fresh = await layoutOf(p);
+		await p.goto(`${base}${from}`);
+		await p.getByRole('link', { name: link, exact: true }).first().click();
+		await p.waitForURL(`${base}${to}`);
+		await p.waitForLoadState('networkidle');
+		const changed = (await layoutOf(p)).filter((v, i) => v !== fresh[i]).length;
+		assert.equal(changed, 0, `${changed} elements changed layout`);
+		await p.close();
+	});
+}
 
 async function openAs(who) {
 	const p = await open({ width: 1280, height: 900 });

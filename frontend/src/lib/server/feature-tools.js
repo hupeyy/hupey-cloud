@@ -1,6 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { shoppingItems, weekMeals } from '$lib/server/mealie.js';
 import { minecraftStatus } from '$lib/server/minecraft.js';
+import { onlineLine } from '$lib/pages/mc-status.js';
 
 const settle = async (work, failText) => {
 	try {
@@ -64,7 +65,7 @@ const builders = {
 			joinTool(feature, 'Add this address in Multiplayer.'),
 			{
 				title: 'Online now',
-				text: online ? `${online.online} of ${online.max} players.` : 'Players on the server.',
+				text: online ? onlineLine(online) : 'Players on the server.',
 				kind: 'list',
 				empty: 'Nobody is online.',
 				error: status.error,

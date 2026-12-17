@@ -2,23 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appOf, appStatus, healthOf } from '../../src/lib/pages/apps.js';
 
-const cfg = (app) => ({
-	'com.docker.compose.project.config_files': `/srv/hupey-cloud/compose.yml,/srv/hupey-cloud/apps/${app}/compose.yml`
+const svc = (service) => ({
+	'com.docker.compose.project.config_files': '/srv/hupey-cloud/compose.yml',
+	'com.docker.compose.service': service
 });
 
-test('appOf reads the app folder from the compose config_files label', () => {
-	assert.equal(appOf(cfg('mealie')), 'mealie');
-	assert.equal(appOf(cfg('opengym')), 'opengym');
+test('appOf maps the compose service to its apps folder', () => {
+	assert.equal(appOf(svc('mealie')), 'mealie');
+	assert.equal(appOf(svc('gym-api')), 'opengym');
+	assert.equal(appOf(svc('gym-web')), 'opengym');
+	assert.equal(appOf(svc('mc')), 'minecraft');
+	assert.equal(appOf(svc('terraria')), 'terraria');
+	assert.equal(appOf(svc('authentik-worker')), 'authentik');
 });
 
-test('appOf returns null for a container outside the apps folders', () => {
+test('appOf returns null for an unknown service or no labels', () => {
+	assert.equal(appOf(svc('something-else')), null);
+	assert.equal(appOf(svc('constructor')), null);
 	assert.equal(appOf({}), null);
 	assert.equal(appOf(undefined), null);
-	assert.equal(appOf({ 'com.docker.compose.project.config_files': '/x/compose.yml' }), null);
-	assert.equal(
-		appOf({ 'com.docker.compose.project.config_files': '/x/apps/../compose.yml' }),
-		null
-	);
 });
 
 const c = (app, state, health = null) => ({ app, state, health });
