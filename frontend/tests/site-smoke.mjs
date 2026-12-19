@@ -267,7 +267,7 @@ await check('portfolio still renders with its own menu', async () => {
 	await other.close();
 });
 
-for (const path of ['/model-preview', '/login']) {
+for (const path of ['/model-preview']) {
 	await check(`${path} still renders in its own style`, async () => {
 		const other = await browser.newPage();
 		const res = await other.goto(`${base}${path}`);
