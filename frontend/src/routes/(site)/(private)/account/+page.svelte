@@ -2,6 +2,7 @@
 	import { signOut } from '@auth/sveltekit/client';
 	import { features } from '$lib/pages/features.js';
 	import { initialsOf } from '$lib/initials.js';
+	import { SIGNED_OUT_REDIRECT } from '$lib/signed-out.js';
 
 	let { data } = $props();
 	const user = $derived(data.session.user);
@@ -62,8 +63,10 @@
 					aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg
 				>
 			</a>
-			<button class="btn2" type="button" onclick={() => signOut({ redirectTo: '/?signedout=1' })}
-				>Sign out</button
+			<button
+				class="btn2"
+				type="button"
+				onclick={() => signOut({ redirectTo: SIGNED_OUT_REDIRECT })}>Sign out</button
 			>
 		</div>
 		<p class="muted">

@@ -395,7 +395,71 @@ await check('signed out: /account sends you to sign in and back', async () => {
 	const u = new URL(visitor.url());
 	assert.equal(u.pathname + u.search, '/login?redirectTo=%2Faccount%3Ftab%3Dx');
 });
+const signedOutBar = (p) => p.getByRole('status').filter({ hasText: 'You are signed out.' });
+await check(
+	'signed out: the note shows once, under the header, and leaves the address',
+	async () => {
+		await visitor.goto(`${base}/?signedout=1`);
+		await signedOutBar(visitor).waitFor();
+		await visitor.waitForURL(`${base}/`);
+		const [hdr, bar, band] = await Promise.all(
+			['.hdr', '.signed-out', '.band'].map((s) =>
+				visitor.locator(s).evaluate((e) => e.getBoundingClientRect())
+			)
+		);
+		assert.ok(
+			Math.abs(bar.top - hdr.bottom) <= 1,
+			`bar is ${bar.top - hdr.bottom} px below the header`
+		);
+		assert.ok(band.top >= bar.bottom - 1, 'bar sits above the hero');
+		assert.equal(Math.round(bar.width), Math.round(hdr.width), 'bar spans the page');
+		await looksRight(visitor, 'signed-out note');
+		await visitor.reload();
+		await visitor.getByRole('heading', { level: 1 }).waitFor();
+		assert.equal(await signedOutBar(visitor).count(), 0, 'note came back on reload');
+	}
+);
+await check('signed out: Dismiss hides the note and puts focus on the heading', async () => {
+	await visitor.goto(`${base}/?signedout=1`);
+	const dismiss = signedOutBar(visitor).getByRole('button', { name: 'Dismiss' });
+	const box = await dismiss.boundingBox();
+	assert.ok(box.width >= 44 && box.height >= 44, `Dismiss is ${box.width}x${box.height}`);
+	await dismiss.click();
+	assert.equal(await signedOutBar(visitor).count(), 0);
+	assert.equal(await visitor.evaluate(() => document.activeElement?.tagName), 'H1');
+});
+await check('signed out: the note fits a phone', async () => {
+	await visitor.setViewportSize({ width: 360, height: 780 });
+	await visitor.goto(`${base}/?signedout=1`);
+	await signedOutBar(visitor).waitFor();
+	await looksRight(visitor, 'phone signed-out note');
+	await visitor.setViewportSize({ width: 1280, height: 900 });
+});
 await visitor.context().close();
+
+await check('signed in: no signed-out note, even with the flag', async () => {
+	await page.goto(`${base}/?signedout=1`);
+	await page.getByRole('heading', { level: 1 }).waitFor();
+	assert.equal(await signedOutBar(page).count(), 0);
+});
+await check('Sign out returns to the home page with the signed-out flag', async () => {
+	const p = await open({ width: 1280, height: 900 });
+	await p.route('**/auth/signout', (route) =>
+		route.fulfill({
+			json: { url: new URLSearchParams(route.request().postData()).get('callbackUrl') }
+		})
+	);
+	for (const [path, button] of [
+		['/features/recipes', p.locator('.hdr').getByRole('button', { name: 'Sign out' })],
+		['/account', p.locator('main').getByRole('button', { name: 'Sign out' })]
+	]) {
+		await p.goto(`${base}${path}`);
+		const [posted] = await Promise.all([p.waitForRequest('**/auth/signout'), button.click()]);
+		const callback = new URLSearchParams(posted.postData()).get('callbackUrl');
+		assert.equal(callback, '/?signedout=1', `Sign out on ${path}`);
+	}
+	await p.context().close();
+});
 
 const devices = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 } };
 for (const [device, viewport] of Object.entries(devices)) {

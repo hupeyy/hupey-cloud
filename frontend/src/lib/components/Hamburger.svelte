@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import Button from './ui/button/button.svelte';
 	import { signOut } from '@auth/sveltekit/client';
+	import { SIGNED_OUT_REDIRECT } from '$lib/signed-out.js';
 
 	let { session = null } = $props();
 
@@ -36,7 +37,7 @@
 
 	function handleSignOut() {
 		close();
-		signOut({ redirectTo: '/' });
+		signOut({ redirectTo: SIGNED_OUT_REDIRECT });
 	}
 </script>
 
