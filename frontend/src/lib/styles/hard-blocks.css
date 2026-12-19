@@ -803,6 +803,20 @@
 	}
 }
 
+@media (max-width: 900px) {
+	.hb .brand {
+		order: 1;
+	}
+	.hb .who {
+		order: 2;
+		margin-left: auto;
+	}
+	.hb .nav {
+		order: 3;
+		flex-basis: 100%;
+	}
+}
+
 @media (max-width: 720px) {
 	.hb .hdr {
 		gap: 8px 24px;
@@ -824,18 +838,16 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	.hb .brand {
-		order: 1;
-	}
-	.hb .who {
-		order: 2;
-		margin-left: auto;
-	}
-	.hb .nav {
-		order: 3;
-		flex-basis: 100%;
-	}
 	.hb .band {
 		padding-top: 40px;
+	}
+}
+
+@media (max-width: 400px) {
+	.hb .hdr {
+		column-gap: 12px;
+	}
+	.hb .brand {
+		font-size: 18px;
 	}
 }
