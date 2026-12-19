@@ -124,6 +124,10 @@ for (const [device, viewport] of Object.entries({
 		assert.deepEqual(problems, [], `low contrast: ${problems.join('; ')}`);
 		const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 		assert.equal(overflow, false, 'scrolls sideways');
+		const size = await p
+			.getByRole('button', { name: 'Continue with hupey.cloud account' })
+			.evaluate((b) => getComputedStyle(b).fontSize);
+		assert.equal(size, device === 'phone' ? '15px' : '17px', 'Continue font size');
 		if (shots) await p.screenshot({ path: `${shots}/login-${device}.png`, fullPage: true });
 		await p.context().close();
 	});

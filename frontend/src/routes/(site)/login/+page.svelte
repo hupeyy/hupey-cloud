@@ -132,5 +132,9 @@
 		.intro .h1 {
 			font-size: 48px;
 		}
+		.btn.big {
+			padding: 0 14px;
+			font-size: 15px;
+		}
 	}
 </style>
