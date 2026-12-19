@@ -20,12 +20,19 @@ const joinTool = (feature, how) => ({
 });
 
 const builders = {
-	async recipes(feature, { isAdmin }) {
+	async recipes() {
 		const [meals, shopping] = await Promise.all([
 			settle(weekMeals, 'Could not reach Mealie.'),
 			settle(shoppingItems, 'Could not reach Mealie.')
 		]);
-		const tools = [
+		return [
+			{
+				title: 'Import a recipe',
+				text: 'Paste a recipe link or caption. The steps and ingredients land in Mealie.',
+				kind: 'link',
+				href: '/recipes/import',
+				action: 'Open the importer'
+			},
 			{
 				title: 'This week',
 				text: 'Meals on the plan.',
@@ -41,17 +48,6 @@ const builders = {
 				...shopping
 			}
 		];
-		if (isAdmin) {
-			tools.unshift({
-				title: 'Import a recipe',
-				text: 'Paste a recipe link or caption. The steps and ingredients land in Mealie.',
-				kind: 'link',
-				href: '/recipes/import',
-				action: 'Open the importer',
-				admin: true
-			});
-		}
-		return tools;
 	},
 
 	async gym() {

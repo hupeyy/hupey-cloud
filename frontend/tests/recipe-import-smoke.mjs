@@ -177,6 +177,15 @@ await check('an admin can import too', async () => {
 });
 await viewer.context().close();
 
+const member = await open(SIZES.laptop, 'user');
+await check('a member sees the import tile on the recipes feature page', async () => {
+	await member.goto(`${base}/features/recipes`);
+	const tile = member.getByRole('link', { name: /Open the importer/ });
+	assert.equal(await tile.getAttribute('href'), '/recipes/import');
+	assert.equal(await member.getByText('Admins only').count(), 0, 'admin badge');
+});
+await member.context().close();
+
 const signedOut = await open(SIZES.laptop, 'none');
 await check('signed out: the page sends you to sign in', async () => {
 	await signedOut.goto(`${base}/recipes/import`);

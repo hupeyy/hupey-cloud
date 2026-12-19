@@ -352,12 +352,12 @@ async function openAs(who) {
 }
 
 const plain = await openAs('user');
-await check('plain user: no Containers link, no importer', async () => {
+await check('plain user: no Containers link, but the importer', async () => {
 	await plain.goto(`${base}/features/recipes`);
 	await plain.getByText('Dev user').waitFor();
 	const nav = plain.getByRole('navigation', { name: 'Main' });
 	assert.equal(await nav.getByRole('link', { name: 'Containers' }).count(), 0);
-	assert.equal(await plain.getByRole('link', { name: 'Open the importer' }).count(), 0);
+	assert.equal(await plain.getByRole('link', { name: 'Open the importer' }).count(), 1);
 });
 await check('account: a plain user is a Member', async () => {
 	await plain.goto(`${base}/account`);
