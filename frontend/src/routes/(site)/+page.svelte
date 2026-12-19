@@ -1,4 +1,6 @@
 <script>
+	import Logo from '$lib/components/Logo.svelte';
+
 	let { data } = $props();
 </script>
 
@@ -7,7 +9,7 @@
 <section class="band">
 	<div class="wrap">
 		<div>
-			<h1 class="h1"><span class="mark" aria-hidden="true"></span>Take to the skies</h1>
+			<h1 class="h1"><Logo width={54} class="band-logo" />Take to the skies</h1>
 			<p class="desc">
 				A Raspberry Pi in a closet, running recipes, a gym log, two game servers and the house's
 				DNS.

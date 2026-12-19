@@ -94,6 +94,90 @@ await check('header: the dev admin sees Containers and their name', async () => 
 	await page.getByText('Dev admin').waitFor();
 });
 
+const BLOCK_COLOURS = ['#22c55e', '#ff2d2d', '#ffd60a', '#a855f7'];
+const logoFills = (scope) =>
+	page
+		.locator(`${scope} svg rect`)
+		.evaluateAll((rects) => rects.map((r) => r.getAttribute('fill')));
+
+await check('header: block logo in four colours, and the same logo in the home band', async () => {
+	await page.goto(base);
+	assert.deepEqual(await logoFills('.hdr .brand'), BLOCK_COLOURS);
+	assert.deepEqual(await logoFills('.band h1'), BLOCK_COLOURS);
+});
+
+await check('header: 6 px stripe in four colours under it', async () => {
+	await page.goto(base);
+	const style = await page.locator('.hdr').evaluate((e) => {
+		const s = getComputedStyle(e);
+		return { width: s.borderBottomWidth, image: s.borderImageSource };
+	});
+	assert.equal(style.width, '6px');
+	for (const rgb of ['34, 197, 94', '255, 45, 45', '255, 214, 10', '168, 85, 247']) {
+		assert.ok(style.image.includes(`rgb(${rgb})`), `stripe lacks rgb(${rgb}): ${style.image}`);
+	}
+});
+
+await check('header: the current page button is white with black text', async () => {
+	await page.goto(`${base}/features/gym`);
+	const features = page.getByRole('button', { name: 'Features' });
+	const colours = await features.evaluate((b) => {
+		const s = getComputedStyle(b);
+		return [s.backgroundColor, s.color];
+	});
+	assert.deepEqual(colours, ['rgb(255, 255, 255)', 'rgb(0, 0, 0)']);
+});
+
+await check('header: name links to the account page, Sign out has a border', async () => {
+	await page.goto(base);
+	const account = page.locator('.hdr').getByRole('link', { name: 'Dev admin' });
+	assert.equal(await account.getAttribute('href'), '/account');
+	const signOut = page.locator('.hdr').getByRole('button', { name: 'Sign out' });
+	assert.equal(await signOut.evaluate((b) => getComputedStyle(b).borderTopWidth), '2px');
+});
+
+await check('buttons: the main button is yellow, the danger button stays red', async () => {
+	await page.goto(`${base}/features/recipes`);
+	const bg = await page
+		.getByRole('link', { name: 'Open the importer' })
+		.evaluate((b) => getComputedStyle(b).backgroundColor);
+	assert.equal(bg, 'rgb(255, 214, 10)');
+	const stop = await page.evaluate(() => {
+		const hb = document.querySelector('.hb');
+		const b = document.createElement('button');
+		b.className = 'btn stop';
+		hb.append(b);
+		const colour = getComputedStyle(b).backgroundColor;
+		b.remove();
+		return colour;
+	});
+	assert.equal(stop, 'rgb(255, 45, 45)');
+});
+
+await check('shared styles: violet token, chips and eyebrows in each block colour', async () => {
+	await page.goto(base);
+	const got = await page.evaluate(() => {
+		const hb = document.querySelector('.hb');
+		const bgOf = (cls) => {
+			const el = document.createElement('span');
+			el.className = cls;
+			hb.append(el);
+			const colour = getComputedStyle(el).backgroundColor;
+			el.remove();
+			return colour;
+		};
+		return {
+			violet: getComputedStyle(hb).getPropertyValue('--violet').trim(),
+			chips: ['ok', 'warn', 'bad', 'violet', 'dim'].map((c) => bgOf(`chip ${c}`)),
+			eyebrows: ['ok', 'warn', 'bad', 'violet'].map((c) => bgOf(`eyebrow ${c}`))
+		};
+	});
+	const blocks = ['rgb(34, 197, 94)', 'rgb(255, 214, 10)', 'rgb(255, 45, 45)', 'rgb(168, 85, 247)'];
+	assert.equal(got.violet, '#a855f7');
+	assert.deepEqual(got.chips, [...blocks, 'rgb(212, 212, 212)']);
+	assert.deepEqual(got.eyebrows, blocks);
+});
+
 for (const id of FEATURES) {
 	await check(`feature ${id}: renders with status and no 500`, async () => {
 		const res = await page.goto(`${base}/features/${id}`);
@@ -241,6 +325,16 @@ await check('signed out: home is public with a Sign in link', async () => {
 	assert.equal(res.status(), 200);
 	await visitor.getByRole('link', { name: 'Sign in' }).waitFor();
 	assert.equal(await visitor.locator('.ftile').count(), 4);
+});
+await check('signed out: the header shows only the logo and Sign in', async () => {
+	await visitor.goto(base);
+	assert.equal(await visitor.getByRole('navigation', { name: 'Main' }).count(), 0);
+	assert.equal(await visitor.getByRole('button', { name: 'Features' }).count(), 0);
+	const links = await visitor.locator('.hdr a, .hdr button').allInnerTexts();
+	assert.deepEqual(
+		links.map((t) => t.trim()),
+		['hupey.cloud', 'Sign in']
+	);
 });
 await check('signed out: a feature page sends you to sign in', async () => {
 	await visitor.goto(`${base}/features/minecraft`);
