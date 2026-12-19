@@ -49,6 +49,7 @@
 	function onModelInput() {
 		if (!modelOk || modelText === model) return;
 		model = modelText;
+		loadedModel = '';
 	}
 
 	function downloadPng() {
