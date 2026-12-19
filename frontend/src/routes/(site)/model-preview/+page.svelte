@@ -83,13 +83,13 @@
 </script>
 
 <svelte:head>
-	<title>Model preview · hupey.cloud</title>
+	<title>3D model viewer · hupey.cloud</title>
 </svelte:head>
 
 <div class="wrap">
 	<div>
 		<p class="eyebrow warn">Admin tool</p>
-		<h1 class="h1 title">Model preview</h1>
+		<h1 class="h1 title">3D model viewer</h1>
 	</div>
 
 	<div class="tool">

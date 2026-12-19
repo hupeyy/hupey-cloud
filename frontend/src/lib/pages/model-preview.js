@@ -1,4 +1,4 @@
-// Settings for the model preview tool, kept in the URL so a link reproduces a render.
+// Settings for the 3D model viewer, kept in the URL so a link reproduces a render.
 
 export const KNOWN_MODELS = [
 	'/models/hupey-cloud.gltf',

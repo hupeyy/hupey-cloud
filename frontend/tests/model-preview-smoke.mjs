@@ -1,4 +1,4 @@
-// Smoke test for /model-preview, the admin tool that renders a 3D model to a preview PNG.
+// Smoke test for /model-preview (3D model viewer), the admin tool that renders a 3D model to a preview PNG.
 // Needs `npm run dev` running. Usage: node tests/model-preview-smoke.mjs [baseUrl]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -51,10 +51,10 @@ await check('plain user: 403', async () => {
 	assert.equal(res.status(), 403);
 	assert.equal(await plain.getByRole('button', { name: 'Download PNG' }).count(), 0);
 });
-await check('plain user: no Model preview link in the header', async () => {
+await check('plain user: no link to the tool in the header', async () => {
 	await plain.goto(`${base}/features/recipes`);
 	await plain.getByText('Dev user').waitFor();
-	assert.equal(await plain.getByRole('link', { name: 'Model preview' }).count(), 0);
+	assert.equal(await plain.locator('header a[href="/model-preview"]').count(), 0);
 });
 await plain.context().close();
 
@@ -63,7 +63,15 @@ await check('admin: the page in the shared shell, as the design', async () => {
 	const res = await admin.goto(url);
 	assert.equal(res.status(), 200);
 	assert.equal(await admin.locator('.hb').count(), 1);
-	await admin.getByRole('heading', { level: 1, name: 'Model preview' }).waitFor();
+	await admin.getByRole('heading', { level: 1, name: '3D model viewer' }).waitFor();
+	assert.equal(await admin.title(), '3D model viewer · hupey.cloud');
+	assert.equal(
+		await admin
+			.locator('.wrap')
+			.getByText(/model preview/i)
+			.count(),
+		0
+	);
 	await admin.getByText('Admin tool', { exact: true }).waitFor();
 	await admin.getByRole('img', { name: /model render/i }).waitFor();
 	for (const name of ['Model', /Rotation/, /Vertical position/, /Size/])
@@ -72,11 +80,9 @@ await check('admin: the page in the shared shell, as the design', async () => {
 	await admin.getByRole('button', { name: 'Copy link with settings' }).waitFor();
 });
 
-await check('admin: Model preview link in the header, marked current', async () => {
+await check('admin: link to the tool in the header, marked current', async () => {
 	await admin.goto(url);
-	const link = admin.getByRole('navigation', { name: 'Main' }).getByRole('link', {
-		name: 'Model preview'
-	});
+	const link = admin.locator('header a[href="/model-preview"]').first();
 	assert.equal(await link.getAttribute('aria-current'), 'page');
 });
 
@@ -180,7 +186,7 @@ for (const [device, viewport] of [
 	const p = await openAs('admin', viewport);
 	await check(`${device}: readable, no sideways scroll, 44 px targets`, async () => {
 		await p.goto(url);
-		await p.getByRole('heading', { level: 1, name: 'Model preview' }).waitFor();
+		await p.getByRole('heading', { level: 1, name: '3D model viewer' }).waitFor();
 		const problems = await contrastProblems(p);
 		assert.deepEqual(problems, [], `low contrast: ${problems.join('; ')}`);
 		const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
