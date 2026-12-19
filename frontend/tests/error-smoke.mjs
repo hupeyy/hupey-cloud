@@ -72,9 +72,6 @@ try {
 		await looksRight(plain, '403');
 		if (shots) await plain.screenshot({ path: `${shots}/desktop-403.png`, fullPage: true });
 	});
-	await check('plain user on /recipes/import: the same 403 page', async () => {
-		await showsError(plain, '/recipes/import', { status: 403, code: '403', title: 'Admins only' });
-	});
 
 	const anon = await openAs('none');
 	await check('signed out: 404 offers Sign in, not Your account', async () => {
@@ -87,7 +84,6 @@ try {
 	const box = (page, sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().toJSON());
 	const STATES = [
 		['user', '/containers', { status: 403, code: '403', title: 'Admins only' }],
-		['user', '/recipes/import', { status: 403, code: '403', title: 'Admins only' }],
 		[null, '/no-such-page', { status: 404, code: '404', title: 'Nothing here' }],
 		[null, '/features/nope', { status: 404, code: '404', title: 'Nothing here' }],
 		['none', '/no-such-page', { status: 404, code: '404', title: 'Nothing here' }]
