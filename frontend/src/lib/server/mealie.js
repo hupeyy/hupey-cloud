@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { mealRows, shoppingRows, weekRange } from '$lib/pages/mealie-week.js';
-import { ownerIdFor } from '$lib/mealie-owner.js';
+import { mealieUserByEmail } from '$lib/mealie-owner.js';
 
 // Mealie's API, reached over the Docker network. The token belongs to a Mealie admin, so a new
 // recipe starts out owned by that admin until createRecipe hands it to ownerId.
@@ -69,10 +69,24 @@ export async function createRecipe(recipe, { sourceUrl, imageUrl, ownerId }) {
 	return `${mealieUrl()}/g/${groupSlug}/r/${saved.slug}`;
 }
 
-/** The id of the Mealie user who signs in with this email, or null if they never have. */
-export async function mealieUserIdFor(email) {
-	const { items } = await call('GET', '/admin/users?perPage=-1');
-	return ownerIdFor(items, email);
+/**
+ * Whether this hupey.cloud login has a Mealie user yet. Mealie makes one on the first sign-in.
+ * @returns {Promise<{ state: 'linked', user: { id: string, name: string, email: string } }
+ *   | { state: 'unlinked' } | { state: 'unknown' }>}
+ */
+export async function mealieLink(email) {
+	try {
+		const { items } = await call('GET', '/admin/users?perPage=-1');
+		const user = mealieUserByEmail(items, email);
+		if (!user) return { state: 'unlinked' };
+		return {
+			state: 'linked',
+			user: { id: user.id, name: user.fullName || user.username, email: user.email }
+		};
+	} catch (err) {
+		console.error('mealie user lookup:', err.message);
+		return { state: 'unknown' };
+	}
 }
 
 // The feature page waits for these reads, so they give up sooner than the importer.

@@ -75,7 +75,8 @@ async function memberPage(viewport) {
 }
 
 async function importAsMember(page) {
-	await page.goto(`${base}/recipes/import`);
+	// A click before hydration posts the form natively, without use:enhance
+	await page.goto(`${base}/recipes/import`, { waitUntil: 'networkidle' });
 	await page.getByLabel('Post link').fill(POST_URL);
 	await page.getByRole('button', { name: 'Fetch caption' }).click();
 	const save = page.getByRole('button', { name: 'Save to Mealie' });
@@ -102,16 +103,47 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 	await page.context().close();
 }
 
-const fallback = await memberPage(SIZES.laptop);
-await check('a failed Mealie user lookup still saves the recipe', async () => {
+const member = await memberPage(SIZES.laptop);
+const saveResult = async () => {
+	const res = await fetch(`${base}/recipes/import?/save`, {
+		method: 'POST',
+		headers: { cookie: 'dev_auth=user', origin: base, accept: 'application/json' },
+		body: new URLSearchParams({ url: POST_URL, text: CAPTION, name: 'x' })
+	});
+	return res.json();
+};
+
+await check('unlinked member: the import page is locked', async () => {
+	await mockCall('/__reset', 'POST');
+	await mockCall('/__member-unlinked', 'POST');
+	await member.goto(`${base}/recipes/import`);
+	await member
+		.getByRole('heading', { name: 'Import locked until you sign in to Mealie' })
+		.waitFor();
+	assert.equal(await member.getByLabel('Post link').count(), 0);
+	await member.getByRole('link', { name: /Sign in to Mealie/ }).waitFor();
+});
+
+await check('unlinked member: the save action refuses and writes nothing', async () => {
+	const result = await saveResult();
+	assert.equal(result.type, 'failure');
+	assert.equal(result.status, 403);
+	assert.equal((await mockCall('/__recipes')).length, 0);
+});
+
+await check('a failed Mealie user lookup locks import and writes nothing', async () => {
 	await mockCall('/__reset', 'POST');
 	await mockCall('/__users-fail', 'POST');
-	await importAsMember(fallback);
-	const [recipe] = await mockCall('/__recipes');
-	assert.equal(recipe.userId, 'u-shared');
+	await member.goto(`${base}/recipes/import`);
+	await member.getByText(/could not check your Mealie account/i).waitFor();
+	assert.equal(await member.getByLabel('Post link').count(), 0);
+	const result = await saveResult();
+	assert.equal(result.type, 'failure');
+	assert.equal(result.status, 503);
+	assert.equal((await mockCall('/__recipes')).length, 0);
 });
 await mockCall('/__reset', 'POST');
-await fallback.context().close();
+await member.context().close();
 
 await browser.close();
 console.log(failures ? `${failures} failed` : 'all passed');
