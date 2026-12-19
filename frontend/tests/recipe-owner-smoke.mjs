@@ -87,8 +87,19 @@ async function importAsMember(page) {
 
 for (const [size, viewport] of Object.entries(SIZES)) {
 	const page = await memberPage(viewport);
+	// Recording walks every state: linked tiles, import, owner, then the unlinked lock
+	const hold = async (locator) => {
+		if (!videos) return;
+		await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+		await page.waitForTimeout(1500);
+	};
+	const tile = (title) => page.getByRole('article').filter({ hasText: title });
 	await check(`${size}: a member's import is owned by their Mealie user`, async () => {
 		await mockCall('/__reset', 'POST');
+		if (videos) {
+			await page.goto(`${base}/features/recipes`);
+			await hold(tile('Your Mealie account').getByText('dev@localhost'));
+		}
 		await importAsMember(page);
 		const [recipe, ...rest] = await mockCall('/__recipes');
 		assert.equal(rest.length, 0, 'one recipe');
@@ -100,6 +111,19 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 			await page.waitForTimeout(1500);
 		}
 	});
+	if (videos) {
+		await check(`${size}: an unlinked member sees the lock`, async () => {
+			await mockCall('/__reset', 'POST');
+			await mockCall('/__member-unlinked', 'POST');
+			await page.goto(`${base}/features/recipes`);
+			await hold(tile('Your Mealie account').getByText(/Not linked yet/));
+			await hold(tile('Import a recipe').getByText('Locked', { exact: true }));
+			await tile('Import a recipe').getByRole('link', { name: 'Sign in to Mealie' }).waitFor();
+			await page.goto(`${base}/recipes/import`);
+			await hold(page.getByRole('heading', { name: 'Import locked until you sign in to Mealie' }));
+			await mockCall('/__reset', 'POST');
+		});
+	}
 	await page.context().close();
 }
 
