@@ -1,8 +1,9 @@
 import { env } from '$env/dynamic/private';
 import { mealRows, shoppingRows, weekRange } from '$lib/pages/mealie-week.js';
+import { ownerIdFor } from '$lib/mealie-owner.js';
 
-// Mealie's API, reached over the Docker network. The token belongs to a Mealie
-// user, so recipes created here are owned by that user.
+// Mealie's API, reached over the Docker network. The token belongs to a Mealie admin, so a new
+// recipe starts out owned by that admin until createRecipe hands it to ownerId.
 const base = () => (env.MEALIE_API ?? 'http://mealie:9000').replace(/\/$/, '');
 export const mealieUrl = () => (env.MEALIE_URL ?? 'https://recipes.hupey.cloud').replace(/\/$/, '');
 
@@ -29,12 +30,13 @@ async function call(method, path, body, timeoutMs = 20_000) {
  * Create a recipe from parsed caption data and return its URL in Mealie.
  * recipe: { name, description, ingredients: [{ title, note }], steps: [{ title, text }], notes: [{ title, text }] }
  */
-export async function createRecipe(recipe, { sourceUrl, imageUrl }) {
+export async function createRecipe(recipe, { sourceUrl, imageUrl, ownerId }) {
 	const slug = await call('POST', '/recipes', { name: recipe.name });
 	const current = await call('GET', `/recipes/${slug}`);
 
 	const saved = await call('PUT', `/recipes/${slug}`, {
 		...current,
+		...(ownerId && { userId: ownerId }),
 		description: recipe.description,
 		orgURL: sourceUrl,
 		recipeIngredient: recipe.ingredients.map((i) => ({
@@ -65,6 +67,12 @@ export async function createRecipe(recipe, { sourceUrl, imageUrl }) {
 
 	const { groupSlug } = await call('GET', '/users/self');
 	return `${mealieUrl()}/g/${groupSlug}/r/${saved.slug}`;
+}
+
+/** The id of the Mealie user who signs in with this email, or null if they never have. */
+export async function mealieUserIdFor(email) {
+	const { items } = await call('GET', '/admin/users?perPage=-1');
+	return ownerIdFor(items, email);
 }
 
 // The feature page waits for these reads, so they give up sooner than the importer.
