@@ -37,7 +37,20 @@ Steps
 3. Toss everything together and serve.`;
 const MEALIE_LINK = 'https://recipes.hupey.cloud/g/home/r/crispy-chili-garlic-noodles';
 
-const browser = await chromium.launch({ channel: 'chrome', ...(videos && { slowMo: 350 }) });
+// Recording only: bring a change below the fold to the middle of the screen and hold it
+async function show(locator) {
+	if (!videos) return;
+	await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	await locator.page().waitForTimeout(1200);
+}
+
+// Recording: system Chrome crops tall viewports, so CHROME_PATH can name a Playwright headless shell
+const browser = await chromium.launch({
+	...(process.env.CHROME_PATH
+		? { executablePath: process.env.CHROME_PATH }
+		: { channel: 'chrome' }),
+	...(videos && { slowMo: 350 })
+});
 const consoleErrors = [];
 let failures = 0;
 
@@ -142,6 +155,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 		await page.getByRole('button', { name: 'Fetch caption' }).click();
 		const preview = page.getByRole('region', { name: 'Preview' });
 		await preview.getByRole('heading', { name: 'Crispy chili garlic noodles' }).waitFor();
+		await show(preview.getByText(/Ingredients · 6/));
 		assert.match(await currentStep(page), /2 · Check caption/);
 		assert.equal(await page.getByRole('alert').count(), 0, 'old error cleared');
 		assert.match(await preview.textContent(), /Ingredients · 6/);
@@ -149,10 +163,12 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 		await page.getByLabel('Caption').press('End');
 		await page.getByLabel('Caption').pressSequentially('\n4. Eat while hot.', { delay: 40 });
 		await preview.getByText('Steps · 4').waitFor();
+		await show(preview.getByText('Eat while hot.'));
 		await looksRight(page, `${size} step 2`);
 	});
 
 	await check(`${size}: step 3 saved, then import another`, async () => {
+		await show(page.getByRole('button', { name: 'Save to Mealie' }));
 		await page.getByRole('button', { name: 'Save to Mealie' }).click();
 		await page.getByRole('heading', { name: 'Crispy chili garlic noodles is in Mealie' }).waitFor();
 		assert.match(await currentStep(page), /3 · Saved/);
