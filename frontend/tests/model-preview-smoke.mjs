@@ -22,6 +22,21 @@ async function check(name, fn) {
 	}
 }
 
+// a fill before hydration is lost, so fill again until the page shows the state
+async function fillUntil(field, value, shown) {
+	for (let attempt = 0; attempt < 10; attempt++) {
+		await field.fill(value);
+		if (
+			await shown().then(
+				() => true,
+				() => false
+			)
+		)
+			return;
+	}
+	throw new Error(`the page never reacted to ${value}`);
+}
+
 async function openAs(who, viewport = { width: 1280, height: 900 }) {
 	const context = await browser.newContext({ viewport, acceptDownloads: true });
 	await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
@@ -109,16 +124,18 @@ await check('admin: a model from another site is not loaded', async () => {
 await check('admin: a bad model path is flagged and not used', async () => {
 	await admin.goto(url);
 	const field = admin.getByLabel('Model', { exact: true });
-	await field.fill('https://evil.example/x.glb');
+	await fillUntil(field, 'https://evil.example/x.glb', () =>
+		admin.getByText('Use a .gltf or .glb file under /models/.').waitFor({ timeout: 1000 })
+	);
 	assert.equal(await field.getAttribute('aria-invalid'), 'true');
-	await admin.getByText('Use a .gltf or .glb file under /models/.').waitFor({ timeout: 3000 });
 	assert.ok(!admin.url().includes('evil'), admin.url());
 });
 
 await check('admin: moving a slider updates the URL', async () => {
 	await admin.goto(url);
-	await admin.getByLabel(/Rotation/).fill('90');
-	await admin.waitForURL(/[?&]rot=90(&|$)/);
+	await fillUntil(admin.getByLabel(/Rotation/), '90', () =>
+		admin.waitForURL(/[?&]rot=90(&|$)/, { timeout: 1000 })
+	);
 });
 
 await check('admin: Copy link copies this page with its settings', async () => {
