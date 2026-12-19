@@ -21,12 +21,15 @@ export const DEFAULTS = { model: KNOWN_MODELS[0], rot: 180, y: -2, scale: 2 };
 const MODEL_PATH = /^\/models\/(?:[\w-]+\/)*[\w.-]+\.(?:gltf|glb)$/;
 
 /** Only model files this site serves: a URL from elsewhere could be fetched with the admin's cookies. */
-export const isModelPath = (path) => MODEL_PATH.test(path) && !path.split('/').includes('..');
+export const isModelPath = (path) => MODEL_PATH.test(path);
+
+const DECIMAL = /^-?\d*\.?\d+$/;
 
 function readNumber(params, key) {
-	const raw = params.get(key)?.trim();
-	const value = raw ? Number(raw) : NaN;
-	const { min, max } = LIMITS[key];
+	const raw = params.get(key)?.trim() ?? '';
+	if (!DECIMAL.test(raw)) return DEFAULTS[key];
+	const { min, max, step } = LIMITS[key];
+	const value = Number((Math.round(Number(raw) / step) * step).toFixed(step < 1 ? 1 : 0));
 	return value >= min && value <= max ? value : DEFAULTS[key];
 }
 

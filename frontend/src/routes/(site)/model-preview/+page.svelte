@@ -22,8 +22,9 @@
 	let Canvas = $state();
 	let Model = $state();
 	let routerReady = $state(false);
-	let modelReady = $state(false);
+	let loadedModel = $state('');
 
+	const modelReady = $derived(loadedModel === model);
 	const modelOk = $derived(isModelPath(modelText));
 	const fileName = $derived(previewFileName(model));
 	const query = $derived(settingsQuery({ model, rot, y, scale }));
@@ -48,7 +49,6 @@
 	function onModelInput() {
 		if (!modelOk || modelText === model) return;
 		model = modelText;
-		modelReady = false;
 	}
 
 	function downloadPng() {
@@ -95,15 +95,16 @@
 		<div class="stage" role="img" aria-label="Model render" bind:this={stage}>
 			{#if Canvas && Model}
 				<Canvas rendererParameters={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}>
-					{#key model}
+					<!-- keyed each, not #key: onload must name the model it loaded, or a late one marks the next model ready -->
+					{#each [model] as path (path)}
 						<Model
-							modelURL={model}
+							modelURL={path}
 							{scale}
 							position={[0, y, 0]}
 							rotationY={(rot * Math.PI) / 180}
-							onload={() => (modelReady = true)}
+							onload={() => (loadedModel = path)}
 						/>
-					{/key}
+					{/each}
 				</Canvas>
 			{:else}
 				<span class="lbl muted">Loading 3D viewer…</span>

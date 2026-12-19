@@ -43,6 +43,10 @@ test('each bad field falls back to its own default and keeps the good ones', () 
 		['scale', '0'],
 		['scale', '-2'],
 		['scale', '1e9'],
+		['rot', '0x10'],
+		['rot', '1e1'],
+		['rot', '10abc'],
+		['y', '1.'],
 		['model', 'https://evil.example/x.glb']
 	];
 	for (const [field, bad] of cases) {
@@ -61,6 +65,12 @@ test('limits themselves are accepted', () => {
 	assert.equal(read('rot=360').rot, 360);
 	assert.equal(read('y=-5').y, -5);
 	assert.equal(read('y=3').y, 3);
+});
+
+test('values between slider steps snap to the nearest step', () => {
+	assert.equal(read('rot=35.5').rot, 36);
+	assert.equal(read('y=-1.26').y, -1.3);
+	assert.equal(read('scale=.5').scale, 0.5);
 });
 
 test('isModelPath accepts only local gltf/glb files under /models/', () => {

@@ -40,8 +40,8 @@ async function openAs(who, viewport = { width: 1280, height: 900 }) {
 
 const visitor = await openAs('none');
 await check('signed out: sent to sign in, and back here afterwards', async () => {
-	await visitor.goto(url);
-	await visitor.waitForURL(`${base}/login?redirectTo=%2Fmodel-preview`);
+	await visitor.goto(`${url}?rot=45`);
+	await visitor.waitForURL(`${base}/login?redirectTo=%2Fmodel-preview%3Frot%3D45`);
 });
 await visitor.context().close();
 
@@ -105,10 +105,7 @@ await check('admin: a bad model path is flagged and not used', async () => {
 	const field = admin.getByLabel('Model', { exact: true });
 	await field.fill('https://evil.example/x.glb');
 	assert.equal(await field.getAttribute('aria-invalid'), 'true');
-	await admin
-		.getByText(/\/models\//)
-		.first()
-		.waitFor();
+	await admin.getByText('Use a .gltf or .glb file under /models/.').waitFor({ timeout: 3000 });
 	assert.ok(!admin.url().includes('evil'), admin.url());
 });
 
