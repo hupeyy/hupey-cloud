@@ -1,4 +1,4 @@
-// Smoke test for /model-preview (3D model viewer), the admin tool that renders a 3D model to a preview PNG.
+// Smoke test for the 3D model viewer at /model-preview, an admin tool that renders a model to a PNG.
 // Needs `npm run dev` running. Usage: node tests/model-preview-smoke.mjs [baseUrl]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -82,7 +82,7 @@ await check('admin: the page in the shared shell, as the design', async () => {
 
 await check('admin: link to the tool in the header, marked current', async () => {
 	await admin.goto(url);
-	const link = admin.locator('header a[href="/model-preview"]').first();
+	const link = admin.locator('header a[href="/model-preview"]');
 	assert.equal(await link.getAttribute('aria-current'), 'page');
 });
 
