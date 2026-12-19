@@ -37,7 +37,7 @@ Steps
 3. Toss everything together and serve.`;
 const MEALIE_LINK = 'https://recipes.hupey.cloud/g/home/r/crispy-chili-garlic-noodles';
 
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ channel: 'chrome', ...(videos && { slowMo: 350 }) });
 const consoleErrors = [];
 let failures = 0;
 
