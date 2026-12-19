@@ -45,7 +45,10 @@
 			class:on={current}
 			{href}
 			aria-current={current ? 'page' : undefined}
-			onclick={() => onclose({ refocus: false })}>{label}</a
+			onclick={(e) => {
+				if (current) e.preventDefault();
+				onclose({ refocus: current });
+			}}>{label}</a
 		>
 	</li>
 {/snippet}

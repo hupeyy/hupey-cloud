@@ -159,6 +159,16 @@ for (const [device, viewport] of Object.entries(devices)) {
 		await backdrop(p).waitFor({ state: 'detached' });
 	});
 
+	await check(
+		`${device}: the link to the current page closes and refocuses the Menu button`,
+		async () => {
+			await openMenu(p);
+			await menu(p).getByRole('link', { name: 'Home' }).click();
+			await menu(p).waitFor({ state: 'detached' });
+			assert.ok(await menuButton(p).evaluate((e) => e === document.activeElement), 'focus lost');
+		}
+	);
+
 	await check(`${device}: a feature link closes the menu and goes to the page`, async () => {
 		await openMenu(p);
 		await menu(p).getByRole('button', { name: 'Features' }).click();
