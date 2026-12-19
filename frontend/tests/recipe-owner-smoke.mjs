@@ -152,6 +152,7 @@ await check(
 		await profile.getByText('Dev user').waitFor();
 		await profile.getByText('dev@localhost').waitFor();
 		assert.equal(await importTile.getByText('Locked').count(), 0);
+		assert.equal(await importTile.locator('svg.lock-icon').count(), 0);
 		assert.equal(await importTile.getByRole('link', { name: 'Open the importer' }).count(), 1);
 	}
 );
@@ -164,6 +165,7 @@ await check(
 		const { profile, importTile } = await recipesFeature();
 		await profile.getByText(/Not linked yet/).waitFor();
 		await importTile.getByText('Locked', { exact: true }).waitFor();
+		assert.equal(await importTile.locator('.badge svg.lock-icon').count(), 1, 'lock icon');
 		assert.equal(await importTile.getByRole('link', { name: 'Open the importer' }).count(), 0);
 		assert.match(
 			await importTile.getByRole('link', { name: 'Sign in to Mealie' }).getAttribute('href'),
