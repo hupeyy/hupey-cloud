@@ -1,5 +1,5 @@
 export function initialsOf(user) {
-	return (user?.name ?? user?.email ?? '?')
+	return (user?.name || user?.email || '?')
 		.split(/[\s@.]+/)
 		.filter(Boolean)
 		.slice(0, 2)
