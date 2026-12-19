@@ -98,7 +98,7 @@
 		color: var(--ink);
 		border-bottom: 3px solid var(--ink);
 	}
-	.signed-out + :global(.band) {
+	.signed-out + .band {
 		margin-top: 0;
 	}
 	.msg {
