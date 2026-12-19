@@ -24,7 +24,7 @@
 	/>
 </svelte:head>
 
-{#if !page.url.pathname.startsWith('/demo') && !page.route.id?.startsWith('/(site)')}
+{#if !page.error && !page.url.pathname.startsWith('/demo') && !page.route.id?.startsWith('/(site)')}
 	<Hamburger session={data.session} />
 {/if}
 {@render children()}
