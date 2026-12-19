@@ -267,7 +267,7 @@ await check('portfolio still renders with its own menu', async () => {
 	await other.close();
 });
 
-for (const path of ['/model-preview', '/login', '/account']) {
+for (const path of ['/model-preview', '/login']) {
 	await check(`${path} still renders in its own style`, async () => {
 		const other = await browser.newPage();
 		const res = await other.goto(`${base}${path}`);
@@ -308,6 +308,43 @@ for (const [from, link, to] of [
 	});
 }
 
+const TILES = ['Recipes', 'Import a recipe', 'Gym', 'Minecraft', 'Terraria'];
+const rowValue = (p, label) =>
+	p.locator('.acct-row', { hasText: label }).locator('.acct-val').innerText();
+
+await check('account: in the site shell with the account details and five tiles', async () => {
+	const res = await page.goto(`${base}/account`);
+	assert.equal(res.status(), 200);
+	assert.equal(await page.locator('.hb').count(), 1);
+	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
+	await page.getByRole('heading', { level: 1, name: 'Hi, Dev' }).waitFor();
+	await page.getByText('Your account', { exact: true }).waitFor();
+	assert.equal(await page.locator('.acct-av').innerText(), 'DA');
+	assert.equal(await rowValue(page, 'Email'), 'dev@localhost');
+	assert.equal(await rowValue(page, 'Role'), 'ADMIN');
+	assert.equal(await rowValue(page, 'Signed in with'), 'auth.hupey.cloud');
+	const tiles = page.getByRole('region', { name: 'Jump back in' }).getByRole('link');
+	assert.deepEqual(
+		(await tiles.allInnerTexts()).map((t) => t.split('\n')[0].trim()),
+		TILES
+	);
+	assert.equal(
+		await page.getByRole('link', { name: 'Import a recipe' }).getAttribute('href'),
+		'/recipes/import'
+	);
+	await looksRight(page, 'account');
+	if (shots) await page.screenshot({ path: `${shots}/account.png`, fullPage: true });
+});
+
+await check('account: Manage account opens Authentik in a new tab', async () => {
+	await page.goto(`${base}/account`);
+	const manage = page.getByRole('link', { name: /Manage account/ });
+	assert.equal(await manage.getAttribute('href'), 'https://auth.hupey.cloud/if/user/');
+	assert.equal(await manage.getAttribute('target'), '_blank');
+	assert.match(await manage.getAttribute('rel'), /noopener/);
+	await page.locator('main').getByRole('button', { name: 'Sign out' }).waitFor();
+});
+
 async function openAs(who) {
 	const p = await open({ width: 1280, height: 900 });
 	await p.context().addCookies([{ name: 'dev_auth', value: who, url: base }]);
@@ -321,6 +358,11 @@ await check('plain user: no Containers link, no importer', async () => {
 	const nav = plain.getByRole('navigation', { name: 'Main' });
 	assert.equal(await nav.getByRole('link', { name: 'Containers' }).count(), 0);
 	assert.equal(await plain.getByRole('link', { name: 'Open the importer' }).count(), 0);
+});
+await check('account: a plain user is a Member', async () => {
+	await plain.goto(`${base}/account`);
+	await plain.getByRole('heading', { level: 1, name: 'Hi, Dev' }).waitFor();
+	assert.equal(await rowValue(plain, 'Role'), 'MEMBER');
 });
 await plain.context().close();
 
@@ -348,6 +390,11 @@ await check('signed out: a feature page sends you to sign in', async () => {
 		/^\/login\?redirectTo=%2Ffeatures%2Fminecraft$/
 	);
 });
+await check('signed out: /account sends you to sign in and back', async () => {
+	await visitor.goto(`${base}/account?tab=x`);
+	const u = new URL(visitor.url());
+	assert.equal(u.pathname + u.search, '/login?redirectTo=%2Faccount%3Ftab%3Dx');
+});
 await visitor.context().close();
 
 const devices = { phone: { width: 390, height: 844 }, tablet: { width: 768, height: 1024 } };
@@ -362,6 +409,8 @@ for (const [device, viewport] of Object.entries(devices)) {
 			await p.goto(`${base}/features/${id}`);
 			await looksRight(p, `${device} ${id}`);
 		}
+		await p.goto(`${base}/account`);
+		await looksRight(p, `${device} account`);
 		if (shots) await p.screenshot({ path: `${shots}/${device}-recipes.png`, fullPage: true });
 	});
 	if (device === 'phone') {
