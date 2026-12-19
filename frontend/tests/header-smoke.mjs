@@ -3,6 +3,7 @@
 // Usage: node tests/header-smoke.mjs [baseUrl]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { contrastProblems } from './lib/contrast.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:5173';
 const FEATURES = ['Recipes', 'Gym', 'Minecraft', 'Terraria'];
@@ -121,6 +122,27 @@ for (const [device, viewport] of Object.entries(devices)) {
 		await sub.waitFor({ state: 'detached' });
 	});
 
+	await check(
+		`${device}: open menu text is readable, focus ring stays inside the item`,
+		async () => {
+			await menu(p).getByRole('button', { name: 'Features' }).click();
+			await menu(p).locator('#mm-features').waitFor();
+			await p.waitForTimeout(300);
+			assert.deepEqual(await contrastProblems(p), []);
+			await p.keyboard.press('Tab');
+			const ring = await p.evaluate(() => {
+				const s = getComputedStyle(document.activeElement);
+				return {
+					inMenu: !!document.activeElement.closest('.mm'),
+					offset: parseFloat(s.outlineOffset)
+				};
+			});
+			assert.ok(ring.inMenu, 'Tab left the menu');
+			assert.ok(ring.offset < 0, `outline offset ${ring.offset}`);
+			await menu(p).getByRole('button', { name: 'Features' }).click();
+		}
+	);
+
 	await check(`${device}: Escape closes and returns focus to the Menu button`, async () => {
 		await p.keyboard.press('Escape');
 		await menu(p).waitFor({ state: 'detached' });
@@ -222,6 +244,17 @@ for (const [width, hasMenu] of [
 	});
 	await p.context().close();
 }
+
+const narrow = await openAs('admin', { width: 320, height: 640 });
+await check('320 px: header and open menu fit without sideways scroll', async () => {
+	await narrow.goto(base, { waitUntil: 'networkidle' });
+	await openMenu(narrow);
+	const overflow = await narrow.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+	assert.equal(overflow, false);
+	const right = await menuButton(narrow).evaluate((e) => e.getBoundingClientRect().right);
+	assert.ok(right <= 320, `Menu button ends at ${right}`);
+});
+await narrow.context().close();
 
 await check('no script errors in the browser', async () => {
 	assert.deepEqual(consoleErrors, [], consoleErrors.slice(0, 3).join(' || '));

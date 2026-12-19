@@ -151,6 +151,9 @@
 		text-align: left;
 		cursor: pointer;
 	}
+	.mi:focus-visible {
+		outline-offset: -3px;
+	}
 	nav > ul > li:last-child > .mi {
 		border-bottom: 0;
 	}
