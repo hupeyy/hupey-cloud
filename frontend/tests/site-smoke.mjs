@@ -94,11 +94,16 @@ await check('header: the dev admin sees Containers and their name', async () => 
 	await page.getByText('Dev admin').waitFor();
 });
 
-const BLOCK_COLOURS = ['#22c55e', '#ff2d2d', '#ffd60a', '#a855f7'];
+const BLOCK_COLOURS = [
+	'rgb(34, 197, 94)',
+	'rgb(255, 45, 45)',
+	'rgb(255, 214, 10)',
+	'rgb(168, 85, 247)'
+];
 const logoFills = (scope) =>
 	page
 		.locator(`${scope} svg rect`)
-		.evaluateAll((rects) => rects.map((r) => r.getAttribute('fill')));
+		.evaluateAll((rects) => rects.map((r) => getComputedStyle(r).fill));
 
 await check('header: block logo in four colours, and the same logo in the home band', async () => {
 	await page.goto(base);
