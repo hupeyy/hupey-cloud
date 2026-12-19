@@ -20,6 +20,7 @@
 	const onFeature = $derived(path.startsWith('/features/'));
 	const onContainers = $derived(path === '/containers');
 	const onAccount = $derived(path === '/account');
+	const onLogin = $derived(path === '/login');
 
 	$effect(() => {
 		path;
@@ -94,7 +95,14 @@
 			<button class="nb" type="button" onclick={() => signOut({ redirectTo: '/' })}>Sign out</button
 			>
 		{:else}
-			<a class="nb" href="/login?redirectTo={encodeURIComponent(path)}">Sign in</a>
+			<a
+				class="nb"
+				class:on={onLogin}
+				href={onLogin
+					? page.url.pathname + page.url.search
+					: `/login?redirectTo=${encodeURIComponent(path)}`}
+				aria-current={onLogin ? 'page' : undefined}>Sign in</a
+			>
 		{/if}
 	</div>
 </header>
