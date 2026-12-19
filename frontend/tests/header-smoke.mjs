@@ -98,7 +98,6 @@ for (const [device, viewport] of Object.entries(devices)) {
 			'Home',
 			'Portfolio',
 			'Features',
-			'Import recipe',
 			'Containers',
 			'Model preview',
 			'Account',
@@ -197,14 +196,13 @@ for (const [device, viewport] of Object.entries(devices)) {
 const phone = devices.phone;
 
 const plain = await openAs('user', phone);
-await check('phone, plain user: Import recipe but no admin links', async () => {
+await check('phone, plain user: no admin links and no Import recipe', async () => {
 	await plain.goto(base, { waitUntil: 'networkidle' });
 	await openMenu(plain);
 	assert.deepEqual(await menuLinks(plain), [
 		'Home',
 		'Portfolio',
 		'Features',
-		'Import recipe',
 		'Account',
 		'Sign out'
 	]);

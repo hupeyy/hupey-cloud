@@ -99,7 +99,6 @@
 							</ul>
 						{/if}
 					</li>
-					{@render item('/recipes/import', 'Import recipe')}
 					{#if user.isAdmin}
 						{@render item('/containers', 'Containers')}
 						{@render item('/model-preview', 'Model preview')}
