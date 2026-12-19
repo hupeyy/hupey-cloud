@@ -1,6 +1,7 @@
 <script>
 	import { page } from '$app/state';
 	import { signOut } from '@auth/sveltekit/client';
+	import { SIGNED_OUT_REDIRECT } from '$lib/signed-out.js';
 	import { features } from '$lib/pages/features.js';
 	import Logo from '$lib/components/Logo.svelte';
 
@@ -92,7 +93,8 @@
 				<span class="av" class:admin={user.isAdmin} aria-hidden="true">{initials}</span>
 				<span class="who-name">{user.name ?? user.email}</span>
 			</a>
-			<button class="nb" type="button" onclick={() => signOut({ redirectTo: '/' })}>Sign out</button
+			<button class="nb" type="button" onclick={() => signOut({ redirectTo: SIGNED_OUT_REDIRECT })}
+				>Sign out</button
 			>
 		{:else}
 			<a
