@@ -449,13 +449,15 @@ await check('Sign out returns to the home page with the signed-out flag', async 
 			json: { url: new URLSearchParams(route.request().postData()).get('callbackUrl') }
 		})
 	);
-	await p.goto(`${base}/features/recipes`);
-	const [posted] = await Promise.all([
-		p.waitForRequest('**/auth/signout'),
-		p.locator('.hdr').getByRole('button', { name: 'Sign out' }).click()
-	]);
-	const callback = new URLSearchParams(posted.postData()).get('callbackUrl');
-	assert.equal(callback, '/?signedout=1');
+	for (const [path, button] of [
+		['/features/recipes', p.locator('.hdr').getByRole('button', { name: 'Sign out' })],
+		['/account', p.locator('main').getByRole('button', { name: 'Sign out' })]
+	]) {
+		await p.goto(`${base}${path}`);
+		const [posted] = await Promise.all([p.waitForRequest('**/auth/signout'), button.click()]);
+		const callback = new URLSearchParams(posted.postData()).get('callbackUrl');
+		assert.equal(callback, '/?signedout=1', `Sign out on ${path}`);
+	}
 	await p.context().close();
 });
 
