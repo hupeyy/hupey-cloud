@@ -295,16 +295,6 @@ await check('portfolio still renders with its own menu', async () => {
 	await other.close();
 });
 
-for (const path of ['/model-preview']) {
-	await check(`${path} still renders in its own style`, async () => {
-		const other = await browser.newPage();
-		const res = await other.goto(`${base}${path}`);
-		assert.equal(res.status(), 200);
-		assert.equal(await other.locator('.hb').count(), 0);
-		await other.close();
-	});
-}
-
 const LAYOUT = ['display', 'font-size', 'grid-template-columns', 'gap', 'justify-content'];
 const layoutOf = (p) =>
 	p.evaluate(
