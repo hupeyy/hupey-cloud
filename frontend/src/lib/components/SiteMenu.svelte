@@ -54,7 +54,6 @@
 {/snippet}
 
 {#if open}
-	<!-- Tapping outside the menu closes it; Escape does the same for the keyboard. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div
 		class="mm-backdrop"
@@ -63,7 +62,12 @@
 		onclick={() => onclose({ refocus: true })}
 		transition:fade={{ duration: duration(200) }}
 	></div>
-	<div class="mm" style:top="{top}px" transition:slide={{ duration: duration(220) }}>
+	<div
+		class="mm"
+		style:top="{top}px"
+		style:max-height="calc(100dvh - {top}px)"
+		transition:slide={{ duration: duration(220) }}
+	>
 		<nav id="site-menu-compact" aria-label="Menu" bind:this={nav}>
 			<ul>
 				{@render item('/', 'Home')}
@@ -133,7 +137,6 @@
 		left: 0;
 		right: 0;
 		z-index: 30;
-		max-height: calc(100dvh - 16px);
 		overflow-y: auto;
 	}
 	nav {

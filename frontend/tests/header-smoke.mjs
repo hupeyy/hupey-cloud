@@ -88,6 +88,8 @@ for (const [device, viewport] of Object.entries(devices)) {
 				mainTop
 			);
 			assert.ok(await backdrop(p).isVisible(), 'no backdrop');
+			const dim = await backdrop(p).evaluate((e) => getComputedStyle(e).backgroundColor);
+			assert.ok(!/^(transparent|rgba\(.*,\s*0\))$/.test(dim), `backdrop not dimmed: ${dim}`);
 			assert.equal(await p.locator('.main').evaluate((e) => e.inert), true, 'page not inert');
 			const focusInMenu = await menu(p).evaluate((e) => e.contains(document.activeElement));
 			assert.ok(focusInMenu, 'focus did not move into the menu');
@@ -285,6 +287,12 @@ const still = await openAs('admin', phone, { reducedMotion: 'reduce' });
 await check('phone, reduced motion: the menu is in place at once', async () => {
 	await still.goto(base, { waitUntil: 'networkidle' });
 	await menuButton(still).click();
+	const running = await still.evaluate(
+		() =>
+			document.querySelectorAll('.mm, .mm-backdrop').length &&
+			[...document.querySelectorAll('.mm, .mm-backdrop')].flatMap((e) => e.getAnimations()).length
+	);
+	assert.equal(running, 0, 'menu still animates');
 	const box = await menu(still).evaluate((e) => {
 		const r = e.getBoundingClientRect();
 		return { top: r.top, opacity: getComputedStyle(e.closest('.mm') ?? e).opacity };
@@ -294,6 +302,20 @@ await check('phone, reduced motion: the menu is in place at once', async () => {
 	assert.equal(box.opacity, '1');
 });
 await still.context().close();
+
+const landscape = await openAs('admin', { width: 844, height: 390 });
+await check('landscape phone: the last menu item scrolls into view', async () => {
+	await landscape.goto(base, { waitUntil: 'networkidle' });
+	await openMenu(landscape);
+	await menu(landscape).getByRole('button', { name: 'Features' }).click();
+	await landscape.waitForTimeout(400);
+	await landscape.locator('.mm').evaluate((e) => (e.scrollTop = e.scrollHeight));
+	const bottom = await menu(landscape)
+		.getByRole('button', { name: 'Sign out' })
+		.evaluate((e) => e.getBoundingClientRect().bottom);
+	assert.ok(bottom <= 390, `Sign out ends at ${bottom}px, past the 390px screen`);
+});
+await landscape.context().close();
 
 for (const [width, hasMenu] of [
 	[900, true],
