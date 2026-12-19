@@ -71,7 +71,13 @@ async function open(viewport, auth) {
 	});
 	await page.route('**/recipes/import?/fetch', (route, req) => {
 		if (!req.postData()?.includes(encodeURIComponent(POST_URL))) return route.continue();
-		const post = { url: POST_URL, title: '', caption: CAPTION, author: 'sample.kitchen', thumbnail: null };
+		const post = {
+			url: POST_URL,
+			title: '',
+			caption: CAPTION,
+			author: 'sample.kitchen',
+			thumbnail: null
+		};
 		return route.fulfill(actionResult({ post, text: CAPTION }));
 	});
 	await page.route('**/recipes/import?/save', (route) =>
@@ -89,11 +95,20 @@ async function looksRight(page, label) {
 	assert.equal(overflow, false, `${label} scrolls sideways`);
 }
 
-const currentStep = (page) => page.locator('[aria-label="Steps"] [aria-current="step"]').innerText();
+const currentStep = (page) =>
+	page.locator('[aria-label="Steps"] [aria-current="step"]').innerText();
 
 for (const [size, viewport] of Object.entries(SIZES)) {
 	const page = await open(viewport);
 	const small = viewport.width < 900;
+
+	await check(`${size}: signed out, the page sends you to sign in`, async () => {
+		await page.context().addCookies([{ name: 'dev_auth', value: 'none', url: base }]);
+		await page.goto(`${base}/recipes/import`);
+		assert.equal(new URL(page.url()).pathname, '/login');
+		await page.waitForTimeout(800);
+		await page.context().clearCookies();
+	});
 
 	await check(`${size}: step 1 in the site shell`, async () => {
 		const res = await page.goto(`${base}/recipes/import`);
@@ -129,8 +144,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 		await preview.getByRole('heading', { name: 'Crispy chili garlic noodles' }).waitFor();
 		assert.match(await currentStep(page), /2 · Check caption/);
 		assert.equal(await page.getByRole('alert').count(), 0, 'old error cleared');
-		assert.match(await preview.innerText(), /Ingredients · 6/);
-		assert.match(await preview.innerText(), /Steps · 3/);
+		assert.match(await preview.textContent(), /Ingredients · 6/);
+		assert.match(await preview.textContent(), /Steps · 3/);
 		await page.getByLabel('Caption').press('End');
 		await page.getByLabel('Caption').pressSequentially('\n4. Eat while hot.', { delay: 40 });
 		await preview.getByText('Steps · 4').waitFor();
@@ -171,12 +186,13 @@ for (const action of ['fetch', 'save']) {
 	await check(`signed out: POST ?/${action} redirects to sign in`, async () => {
 		const res = await fetch(`${base}/recipes/import?/${action}`, {
 			method: 'POST',
-			redirect: 'manual',
-			headers: { cookie: 'dev_auth=none', origin: base },
+			// The enhanced form's JSON reply: the action's own result, with no page load after it
+			headers: { cookie: 'dev_auth=none', origin: base, accept: 'application/json' },
 			body: new URLSearchParams({ url: POST_URL, text: CAPTION, name: 'x' })
 		});
-		assert.equal(res.status, 303);
-		assert.match(res.headers.get('location') ?? '', /^\/login\?redirectTo=/);
+		const result = await res.json();
+		assert.equal(result.type, 'redirect');
+		assert.match(result.location, /^\/login\?redirectTo=/);
 	});
 }
 await signedOut.context().close();

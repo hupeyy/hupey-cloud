@@ -1,18 +1,16 @@
 import { error, fail } from '@sveltejs/kit';
+import { requireUser } from '$lib/server/require-user.js';
 import { fetchPost, checkUrl } from '$lib/server/social.js';
 import { createRecipe } from '$lib/server/mealie.js';
 import { parseCaption, restoreLineBreaks } from '$lib/recipe-caption.js';
 
 // Recipes are written to Mealie with one shared token, so only admins import.
 async function requireAdmin(event) {
-	const session = await event.locals.auth();
-	if (!session?.user?.isAdmin) error(403, 'Admins only');
-}
-
-export async function load(event) {
-	const { session } = await event.parent();
+	const session = await requireUser(event);
 	if (!session.user.isAdmin) error(403, 'Admins only');
 }
+
+export const load = requireAdmin;
 
 export const actions = {
 	// Look up a post and return its caption, with line breaks restored, for editing
