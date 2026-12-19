@@ -1,0 +1,118 @@
+// A member's import is owned by their own Mealie user. Needs the dev server started with
+// MEALIE_API=<mock> MEALIE_API_TOKEN=mock-token, and `node tests/mock-mealie.mjs` running.
+// The post fetch is answered in the browser; the save runs on the real server against the mock.
+// Usage: node tests/recipe-owner-smoke.mjs [baseUrl] [mockUrl] [videoDir]
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import * as devalue from 'devalue';
+
+const base = process.argv[2] ?? 'http://localhost:5185';
+const mock = process.argv[3] ?? 'http://127.0.0.1:5199';
+const videos = process.argv[4];
+if (videos) mkdirSync(videos, { recursive: true });
+
+const SIZES = {
+	desktop: { width: 1920, height: 1080 },
+	laptop: { width: 1440, height: 900 },
+	tablet: { width: 768, height: 1024 },
+	mobile: { width: 390, height: 844 }
+};
+const POST_URL = 'https://www.instagram.com/p/sample/';
+const CAPTION = `Crispy chili garlic noodles
+Serves 2
+
+Ingredients
+- 200 g wheat noodles
+- 2 tbsp chili crisp
+
+Steps
+1. Boil the noodles.
+2. Toss with the chili crisp.`;
+
+const browser = await chromium.launch({
+	...(process.env.CHROME_PATH
+		? { executablePath: process.env.CHROME_PATH }
+		: { channel: 'chrome' }),
+	...(videos && { slowMo: 350 })
+});
+let failures = 0;
+async function check(name, fn) {
+	try {
+		await fn();
+		console.log(`ok   ${name}`);
+	} catch (err) {
+		failures++;
+		console.log(`FAIL ${name}: ${err.message.split('\n').slice(0, 4).join(' | ')}`);
+	}
+}
+const mockCall = async (path, method = 'GET') => (await fetch(`${mock}${path}`, { method })).json();
+
+async function memberPage(viewport) {
+	const context = await browser.newContext({
+		viewport,
+		...(videos && { recordVideo: { dir: videos, size: viewport } })
+	});
+	await context.addCookies([{ name: 'dev_auth', value: 'user', url: base }]);
+	const page = await context.newPage();
+	page.setDefaultTimeout(8_000);
+	await page.route('**/recipes/import?/fetch', (route) => {
+		const post = {
+			url: POST_URL,
+			title: '',
+			caption: CAPTION,
+			author: 'sample.kitchen',
+			thumbnail: null
+		};
+		const data = devalue.stringify({ post, text: CAPTION });
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ type: 'success', status: 200, data })
+		});
+	});
+	return page;
+}
+
+async function importAsMember(page) {
+	await page.goto(`${base}/recipes/import`);
+	await page.getByLabel('Post link').fill(POST_URL);
+	await page.getByRole('button', { name: 'Fetch caption' }).click();
+	const save = page.getByRole('button', { name: 'Save to Mealie' });
+	await save.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	await save.click();
+	await page.getByRole('heading', { name: /is in Mealie/ }).waitFor();
+}
+
+for (const [size, viewport] of Object.entries(SIZES)) {
+	const page = await memberPage(viewport);
+	await check(`${size}: a member's import is owned by their Mealie user`, async () => {
+		await mockCall('/__reset', 'POST');
+		await importAsMember(page);
+		const [recipe, ...rest] = await mockCall('/__recipes');
+		assert.equal(rest.length, 0, 'one recipe');
+		assert.equal(recipe.userId, 'u-member');
+		if (videos) {
+			await page.waitForTimeout(1200);
+			await page.goto(`${mock}/__recipes.html`);
+			await page.getByRole('cell', { name: 'Dev user' }).waitFor();
+			await page.waitForTimeout(1500);
+		}
+	});
+	await page.context().close();
+}
+
+const fallback = await memberPage(SIZES.laptop);
+await check('a failed Mealie user lookup still saves the recipe', async () => {
+	await mockCall('/__reset', 'POST');
+	await mockCall('/__users-fail', 'POST');
+	await importAsMember(fallback);
+	const [recipe] = await mockCall('/__recipes');
+	assert.equal(recipe.userId, 'u-shared');
+});
+await mockCall('/__reset', 'POST');
+await fallback.context().close();
+
+await browser.close();
+console.log(failures ? `${failures} failed` : 'all passed');
+process.exit(failures ? 1 : 0);

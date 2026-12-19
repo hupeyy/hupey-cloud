@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { requireUser } from '$lib/server/require-user.js';
 import { fetchPost, checkUrl } from '$lib/server/social.js';
-import { createRecipe } from '$lib/server/mealie.js';
+import { createRecipe, mealieUserIdFor } from '$lib/server/mealie.js';
 import { parseCaption, restoreLineBreaks } from '$lib/recipe-caption.js';
 
 export async function load(event) {
@@ -23,7 +23,7 @@ export const actions = {
 
 	// Parse the (possibly edited) caption and create the recipe in Mealie
 	save: async (event) => {
-		await requireUser(event);
+		const session = await requireUser(event);
 		const form = await event.request.formData();
 		const text = String(form.get('text') ?? '');
 		const name = String(form.get('name') ?? '').trim();
@@ -50,8 +50,14 @@ export const actions = {
 				? thumbnail
 				: null;
 
+		// The recipe still saves, under the shared importer account, if the owner lookup fails
+		const ownerId = await mealieUserIdFor(session.user.email).catch((err) => {
+			console.error('mealie owner lookup:', err.message);
+			return null;
+		});
+
 		try {
-			const link = await createRecipe(recipe, { sourceUrl, imageUrl });
+			const link = await createRecipe(recipe, { sourceUrl, imageUrl, ownerId });
 			return { saved: { name: recipe.name, link } };
 		} catch (err) {
 			console.error('mealie import:', err);
