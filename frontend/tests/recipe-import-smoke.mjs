@@ -107,10 +107,10 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 		await page.goto(`${base}/recipes/import`);
 		assert.equal(new URL(page.url()).pathname, '/login');
 		await page.waitForTimeout(800);
-		await page.context().clearCookies();
+		await page.context().addCookies([{ name: 'dev_auth', value: 'user', url: base }]);
 	});
 
-	await check(`${size}: step 1 in the site shell`, async () => {
+	await check(`${size}: step 1 in the site shell, signed in as a member`, async () => {
 		const res = await page.goto(`${base}/recipes/import`);
 		assert.equal(res.status(), 200);
 		assert.equal(await page.locator('.hb').count(), 1, 'site shell');
@@ -170,10 +170,10 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 	await page.context().close();
 }
 
-const viewer = await open(SIZES.laptop, 'user');
-await check('signed-in non-admin gets 403', async () => {
+const viewer = await open(SIZES.laptop, 'admin');
+await check('an admin can import too', async () => {
 	const res = await viewer.goto(`${base}/recipes/import`);
-	assert.equal(res.status(), 403);
+	assert.equal(res.status(), 200);
 });
 await viewer.context().close();
 
