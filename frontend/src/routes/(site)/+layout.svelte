@@ -3,6 +3,7 @@
 	import '$lib/styles/hard-blocks.css';
 
 	let { children, data } = $props();
+	let siteMenuOpen = $state(false);
 </script>
 
 <svelte:head>
@@ -16,9 +17,9 @@
 </svelte:head>
 
 <div class="hb">
-	<SiteHeader user={data.session?.user} />
+	<SiteHeader user={data.session?.user} bind:siteMenuOpen />
 
-	<main class="main">
+	<main class="main" inert={siteMenuOpen}>
 		{@render children()}
 	</main>
 </div>

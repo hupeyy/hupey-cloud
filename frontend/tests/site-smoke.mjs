@@ -394,7 +394,7 @@ await check('signed out: the header shows only the logo and Sign in', async () =
 	await visitor.goto(base);
 	assert.equal(await visitor.getByRole('navigation', { name: 'Main' }).count(), 0);
 	assert.equal(await visitor.getByRole('button', { name: 'Features' }).count(), 0);
-	const links = await visitor.locator('.hdr a, .hdr button').allInnerTexts();
+	const links = await visitor.locator('.hdr :is(a, button):visible').allInnerTexts();
 	assert.deepEqual(
 		links.map((t) => t.trim()),
 		['hupey.cloud', 'Sign in']
