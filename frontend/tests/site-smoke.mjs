@@ -286,14 +286,40 @@ await check('unknown feature is a 404', async () => {
 	assert.equal(res.status(), 404);
 });
 
-// Its own page: the portfolio's 3D model is not in a fresh checkout, so its 404 is not ours.
-await check('portfolio still renders with its own menu', async () => {
-	const other = await browser.newPage();
-	const res = await other.goto(`${base}/portfolio`);
-	assert.equal(res.status(), 200);
-	assert.equal(await other.locator('.hb').count(), 0);
-	await other.close();
-});
+// A fresh page, not open(): the 3D model is not in a fresh checkout, so its 404 is not ours.
+for (const viewport of [
+	{ width: 1280, height: 900 },
+	{ width: 360, height: 800 }
+]) {
+	await check(`portfolio at ${viewport.width} px: site header, yellow date chips`, async () => {
+		const p = await browser.newPage({ viewport });
+		const res = await p.goto(`${base}/portfolio`);
+		assert.equal(res.status(), 200);
+		assert.equal(await p.locator('.hb').count(), 1);
+		assert.equal(await p.locator('.hdr').count(), 1);
+		assert.equal(await p.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
+		assert.equal(await p.locator('.grain, .beams').count(), 0, 'old sky decoration');
+		await p.getByRole('heading', { level: 1, name: 'Alex Huper' }).waitFor();
+
+		const dates = p.locator('.chip.warn');
+		assert.equal(await dates.count(), 7, 'six roles and one degree');
+		for (const bg of await dates.evaluateAll((els) =>
+			els.map((e) => getComputedStyle(e).backgroundColor)
+		))
+			assert.equal(bg, 'rgb(255, 214, 10)');
+
+		await p.getByRole('heading', { name: 'Pinned repositories' }).waitFor();
+		const repos = await p.locator('a.repo').count();
+		const reposDown = await p.getByText("Couldn't load repositories").count();
+		assert.ok(repos > 0 || reposDown === 1, 'repo cards or the fallback line');
+		assert.equal(await p.locator('.skills dt').count(), 3);
+
+		await looksRight(p, `portfolio ${viewport.width}`);
+		if (shots)
+			await p.screenshot({ path: `${shots}/portfolio-${viewport.width}.png`, fullPage: true });
+		await p.close();
+	});
+}
 
 const LAYOUT = ['display', 'font-size', 'grid-template-columns', 'gap', 'justify-content'];
 const layoutOf = (p) =>
