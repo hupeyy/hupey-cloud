@@ -1,6 +1,7 @@
 // Smoke test for the site pages (home, features). Needs `npm run dev` running.
 // Locally Docker, Mealie and the game servers are out of reach, so it also checks that each page
-// still renders with a plain "could not reach" line.
+// still renders with a plain "could not reach" line. With Mealie out of reach the recipe import is
+// locked, so the recipe checks follow the "Your Mealie account" tile (pass a mock Mealie to see it open).
 // Usage: node tests/site-smoke.mjs [baseUrl] [screenshotDir]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -142,10 +143,11 @@ await check('header: name links to the account page, Sign out has a border', asy
 });
 
 await check('buttons: the main button is yellow, the danger button stays red', async () => {
-	await page.goto(`${base}/features/recipes`);
+	await page.goto(`${base}/account`);
 	const bg = await page
-		.getByRole('link', { name: 'Open the importer' })
+		.getByRole('link', { name: /Manage account/ })
 		.evaluate((b) => getComputedStyle(b).backgroundColor);
+	await page.goto(`${base}/features/recipes`);
 	assert.equal(bg, 'rgb(255, 214, 10)');
 	const stop = await page.evaluate(() => {
 		const hb = document.querySelector('.hb');
@@ -197,12 +199,39 @@ for (const id of FEATURES) {
 	});
 }
 
+// The import tile must match the member's Mealie link: open when linked, locked otherwise.
+const IMPORT_TILE = {
+	linked: { link: 'Open the importer', text: /Paste a recipe link/ },
+	unlinked: { link: 'Sign in to Mealie', text: /Locked until you sign in to Mealie/ },
+	unknown: { link: null, text: /could not check your Mealie account/ }
+};
+async function checkImportTile(p) {
+	await p.goto(`${base}/features/recipes`);
+	const account = p
+		.getByRole('article')
+		.filter({ has: p.getByRole('heading', { name: 'Your Mealie account' }) });
+	const tile = p
+		.getByRole('article')
+		.filter({ has: p.getByRole('heading', { name: 'Import a recipe' }) });
+	await account.waitFor();
+	const state = (await account.getByText('Could not reach Mealie.').count())
+		? 'unknown'
+		: (await account.getByText('Not linked yet').count())
+			? 'unlinked'
+			: 'linked';
+	const want = IMPORT_TILE[state];
+	await tile.getByText(want.text).waitFor();
+	assert.equal(await tile.getByText('Locked', { exact: true }).count(), state === 'linked' ? 0 : 1);
+	assert.equal(await tile.getByRole('link').count(), want.link ? 1 : 0);
+	if (want.link) await tile.getByRole('link', { name: want.link }).waitFor();
+	return state;
+}
+
 await check(
-	'recipes: Mealie down shows the could-not-reach line, admin gets the importer',
+	'recipes: Mealie down shows the could-not-reach line, the import tile follows the Mealie account',
 	async () => {
-		await page.goto(`${base}/features/recipes`);
+		await checkImportTile(page);
 		assert.ok((await page.getByText('Could not reach Mealie.').count()) >= 1);
-		await page.getByRole('link', { name: 'Open the importer' }).waitFor();
 		assert.equal(
 			await page.getByRole('link', { name: 'Open Mealie' }).getAttribute('href'),
 			'https://recipes.hupey.cloud'
@@ -290,7 +319,7 @@ const layoutOf = (p) =>
 // Layout CSS stays in the page after client-side navigation, so the old pages must not change.
 for (const [from, link, to] of [
 	['/', 'See my work', '/portfolio'],
-	['/features/recipes', 'Open the importer', '/recipes/import'],
+	['/account', /^Import a recipe/, '/recipes/import'],
 	['/features/gym', 'Containers', '/containers']
 ]) {
 	await check(`${to} looks the same when reached from ${from}`, async () => {
@@ -352,12 +381,11 @@ async function openAs(who) {
 }
 
 const plain = await openAs('user');
-await check('plain user: no Containers link, but the importer', async () => {
-	await plain.goto(`${base}/features/recipes`);
+await check('plain user: no Containers link, and the same import tile as an admin', async () => {
+	await checkImportTile(plain);
 	await plain.getByRole('banner').getByText('Dev user').waitFor();
 	const nav = plain.getByRole('navigation', { name: 'Main' });
 	assert.equal(await nav.getByRole('link', { name: 'Containers' }).count(), 0);
-	assert.equal(await plain.getByRole('link', { name: 'Open the importer' }).count(), 1);
 });
 await check('account: a plain user is a Member', async () => {
 	await plain.goto(`${base}/account`);
