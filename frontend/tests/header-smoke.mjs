@@ -7,6 +7,7 @@ import { contrastProblems } from './lib/contrast.mjs';
 
 const base = process.argv[2] ?? 'http://localhost:5173';
 const FEATURES = ['Recipes', 'Gym', 'Minecraft', 'Terraria'];
+const ADMIN_FEATURES = [...FEATURES, '3D model viewer'];
 const browser = await chromium.launch({ channel: 'chrome' });
 const consoleErrors = [];
 let failures = 0;
@@ -99,7 +100,6 @@ for (const [device, viewport] of Object.entries(devices)) {
 			'Portfolio',
 			'Features',
 			'Containers',
-			'Model preview',
 			'Account',
 			'Sign out'
 		]);
@@ -114,7 +114,7 @@ for (const [device, viewport] of Object.entries(devices)) {
 		await sub.waitFor();
 		assert.deepEqual(
 			(await sub.getByRole('link').allInnerTexts()).map((t) => t.trim()),
-			FEATURES
+			ADMIN_FEATURES
 		);
 		await toggle.click();
 		assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
@@ -206,8 +206,65 @@ await check('phone, plain user: no admin links and no Import recipe', async () =
 		'Account',
 		'Sign out'
 	]);
+	await menu(plain).getByRole('button', { name: 'Features' }).click();
+	assert.deepEqual(
+		(await menu(plain).locator('#mm-features').getByRole('link').allInnerTexts()).map((t) =>
+			t.trim()
+		),
+		FEATURES
+	);
+});
+await check('desktop, plain user: Features dropdown has no 3D model viewer', async () => {
+	await plain.setViewportSize({ width: 1280, height: 900 });
+	await plain.goto(base, { waitUntil: 'networkidle' });
+	await hdr(plain).getByRole('button', { name: 'Features' }).click();
+	assert.deepEqual(
+		(await plain.locator('#features-menu').getByRole('link').allInnerTexts()).map((t) => t.trim()),
+		FEATURES
+	);
 });
 await plain.context().close();
+
+const desk = await openAs('admin', { width: 1280, height: 900 });
+await check(
+	'desktop, admin: 3D model viewer ends the Features dropdown, no top-level link',
+	async () => {
+		await desk.goto(base, { waitUntil: 'networkidle' });
+		const nav = desk.getByRole('navigation', { name: 'Main' });
+		assert.equal(await nav.getByRole('link', { name: 'Model preview' }).count(), 0);
+		await nav.getByRole('button', { name: 'Features' }).click();
+		assert.deepEqual(
+			(await desk.locator('#features-menu').getByRole('link').allInnerTexts()).map((t) => t.trim()),
+			ADMIN_FEATURES
+		);
+	}
+);
+await check('desktop, admin on /model-preview: Features is on, the item is current', async () => {
+	await desk.goto(`${base}/model-preview`, { waitUntil: 'networkidle' });
+	const toggle = desk
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Features' });
+	assert.ok(await toggle.evaluate((b) => b.classList.contains('on')), 'Features not marked');
+	await toggle.click();
+	const link = desk.locator('#features-menu').getByRole('link', { name: '3D model viewer' });
+	assert.equal(await link.getAttribute('aria-current'), 'page');
+	assert.equal(new URL(await link.evaluate((a) => a.href)).pathname, '/model-preview');
+});
+await desk.context().close();
+
+const phoneAdmin = await openAs('admin', phone);
+await check('phone, admin on /model-preview: nested item is current', async () => {
+	await phoneAdmin.goto(`${base}/model-preview`, { waitUntil: 'networkidle' });
+	await openMenu(phoneAdmin);
+	const toggle = menu(phoneAdmin).getByRole('button', { name: 'Features' });
+	assert.ok(await toggle.evaluate((b) => b.classList.contains('on')), 'Features not marked');
+	await toggle.click();
+	const link = menu(phoneAdmin)
+		.locator('#mm-features')
+		.getByRole('link', { name: '3D model viewer' });
+	assert.equal(await link.getAttribute('aria-current'), 'page');
+});
+await phoneAdmin.context().close();
 
 const visitor = await openAs('none', phone);
 await check('phone, signed out: Sign in in the header, public options in the menu', async () => {

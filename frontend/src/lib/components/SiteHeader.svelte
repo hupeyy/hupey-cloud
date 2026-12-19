@@ -21,9 +21,9 @@
 			.join('')
 	);
 	const path = $derived(page.url.pathname);
-	const onFeature = $derived(path.startsWith('/features/'));
+	const onModelViewer = $derived(path === '/model-preview');
+	const onFeature = $derived(path.startsWith('/features/') || onModelViewer);
 	const onContainers = $derived(path === '/containers');
-	const onModelPreview = $derived(path === '/model-preview');
 	const onAccount = $derived(path === '/account');
 	const onLogin = $derived(path === '/login');
 	const signInHref = $derived(
@@ -89,6 +89,16 @@
 								>
 							</li>
 						{/each}
+						{#if user.isAdmin}
+							<li>
+								<a
+									class="mi"
+									class:on={onModelViewer}
+									href="/model-preview"
+									aria-current={onModelViewer ? 'page' : undefined}>3D model viewer</a
+								>
+							</li>
+						{/if}
 					</ul>
 				{/if}
 			</div>
@@ -98,12 +108,6 @@
 					class:on={onContainers}
 					href="/containers"
 					aria-current={onContainers ? 'page' : undefined}>Containers</a
-				>
-				<a
-					class="nb"
-					class:on={onModelPreview}
-					href="/model-preview"
-					aria-current={onModelPreview ? 'page' : undefined}>Model preview</a
 				>
 			{/if}
 		</nav>

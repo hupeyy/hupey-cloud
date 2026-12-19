@@ -72,7 +72,7 @@
 					<li>
 						<button
 							class="mi"
-							class:on={path.startsWith('/features/')}
+							class:on={path.startsWith('/features/') || path === '/model-preview'}
 							type="button"
 							aria-expanded={featuresOpen}
 							aria-controls="mm-features"
@@ -96,12 +96,14 @@
 								{#each features as f (f.id)}
 									{@render item(`/features/${f.id}`, f.label)}
 								{/each}
+								{#if user.isAdmin}
+									{@render item('/model-preview', '3D model viewer')}
+								{/if}
 							</ul>
 						{/if}
 					</li>
 					{#if user.isAdmin}
 						{@render item('/containers', 'Containers')}
-						{@render item('/model-preview', 'Model preview')}
 					{/if}
 					{@render item('/account', 'Account')}
 					<li>
