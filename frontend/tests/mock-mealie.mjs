@@ -2,7 +2,7 @@
 // Usage: node tests/mock-mealie.mjs [port]   then run the dev server with
 // MEALIE_API=http://127.0.0.1:<port> MEALIE_API_TOKEN=mock-token
 // Test hooks: GET /__recipes (JSON), GET /__recipes.html, POST /__reset, POST /__users-fail,
-// POST /__member-unlinked (the member has never signed in to Mealie)
+// POST /__member-unlinked (the member has never signed in to Mealie), POST /__users-slow (15 s)
 import { createServer } from 'node:http';
 
 const port = Number(process.argv[2] ?? 5199);
@@ -11,6 +11,7 @@ const MEMBER = { id: 'u-member', email: 'dev@localhost', fullName: 'Dev user' };
 let recipes = new Map();
 let usersFail = false;
 let memberLinked = true;
+let usersSlow = false;
 
 const send = (res, status, body, type = 'application/json') => {
 	res.writeHead(status, { 'content-type': type });
@@ -42,10 +43,15 @@ createServer(async (req, res) => {
 		recipes = new Map();
 		usersFail = false;
 		memberLinked = true;
+		usersSlow = false;
 		return send(res, 200, {});
 	}
 	if (path === '/__member-unlinked') {
 		memberLinked = false;
+		return send(res, 200, {});
+	}
+	if (path === '/__users-slow') {
+		usersSlow = true;
 		return send(res, 200, {});
 	}
 	if (path === '/__users-fail') {
@@ -59,6 +65,7 @@ createServer(async (req, res) => {
 
 	if (path === '/api/admin/users' && req.method === 'GET') {
 		if (usersFail) return send(res, 500, { detail: 'mock failure' });
+		if (usersSlow) await new Promise((r) => setTimeout(r, 15_000));
 		const items = memberLinked ? [SHARED, MEMBER] : [SHARED];
 		return send(res, 200, { items, page: 1, total: items.length });
 	}

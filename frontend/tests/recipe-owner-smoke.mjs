@@ -198,11 +198,28 @@ await check('a failed Mealie user lookup locks import and writes nothing', async
 	await member.goto(`${base}/recipes/import`);
 	await member.getByText(/could not check your Mealie account/i).waitFor();
 	assert.equal(await member.getByLabel('Post link').count(), 0);
+	assert.equal(await member.getByRole('link', { name: 'Sign in to Mealie' }).count(), 0);
+	await member.getByRole('link', { name: 'Try again' }).waitFor();
+	const { importTile } = await recipesFeature();
+	await importTile.getByText('Locked', { exact: true }).waitFor();
+	assert.equal(await importTile.getByRole('link', { name: 'Sign in to Mealie' }).count(), 0);
 	const result = await saveResult();
 	assert.equal(result.type, 'failure');
 	assert.equal(result.status, 503);
 	assert.equal((await mockCall('/__recipes')).length, 0);
 });
+await check(
+	'a slow Mealie holds the recipes page no longer than the other Mealie reads',
+	async () => {
+		await mockCall('/__reset', 'POST');
+		await mockCall('/__users-slow', 'POST');
+		const started = Date.now();
+		const { profile } = await recipesFeature();
+		const took = Date.now() - started;
+		await profile.getByText('Could not reach Mealie.').waitFor();
+		assert.ok(took < 8_000, `page took ${took} ms`);
+	}
+);
 await mockCall('/__reset', 'POST');
 await member.context().close();
 

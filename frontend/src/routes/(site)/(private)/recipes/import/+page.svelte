@@ -69,7 +69,11 @@
 				<p>We could not check your Mealie account. Try again in a moment.</p>
 			{/if}
 			<div class="ri-acts">
-				<a class="btn" href={data.mealie.signInUrl}>Sign in to Mealie</a>
+				{#if data.mealie.state === 'unlinked'}
+					<a class="btn" href={data.mealie.signInUrl}>Sign in to Mealie</a>
+				{:else}
+					<a class="btn" href="/recipes/import" data-sveltekit-reload>Try again</a>
+				{/if}
 			</div>
 		</section>
 	{:else}

@@ -19,26 +19,33 @@ const joinTool = (feature, how) => ({
 	value: feature.address
 });
 
-const importTool = (link) =>
-	link.state === 'linked'
-		? {
-				title: 'Import a recipe',
-				text: 'Paste a recipe link or caption. The steps and ingredients land in Mealie.',
-				kind: 'link',
-				href: '/recipes/import',
-				action: 'Open the importer'
-			}
-		: {
-				title: 'Import a recipe',
-				text:
-					link.state === 'unlinked'
-						? 'Locked until you sign in to Mealie once with your hupey.cloud login.'
-						: 'Locked for now: we could not check your Mealie account.',
-				kind: 'link',
-				locked: true,
-				href: mealieUrl(),
-				action: 'Sign in to Mealie'
-			};
+const importTool = (link) => {
+	if (link.state === 'linked') {
+		return {
+			title: 'Import a recipe',
+			text: 'Paste a recipe link or caption. The steps and ingredients land in Mealie.',
+			kind: 'link',
+			href: '/recipes/import',
+			action: 'Open the importer'
+		};
+	}
+	if (link.state === 'unlinked') {
+		return {
+			title: 'Import a recipe',
+			text: 'Locked until you sign in to Mealie once with your hupey.cloud login.',
+			kind: 'link',
+			locked: true,
+			href: mealieUrl(),
+			action: 'Sign in to Mealie'
+		};
+	}
+	return {
+		title: 'Import a recipe',
+		text: 'Locked for now: we could not check your Mealie account. Try again in a moment.',
+		kind: 'note',
+		locked: true
+	};
+};
 
 const mealieAccountTool = (link) => ({
 	title: 'Your Mealie account',

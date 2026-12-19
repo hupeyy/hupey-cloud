@@ -76,7 +76,7 @@ export async function createRecipe(recipe, { sourceUrl, imageUrl, ownerId }) {
  */
 export async function mealieLink(email) {
 	try {
-		const { items } = await call('GET', '/admin/users?perPage=-1');
+		const { items } = await pageRead('/admin/users?perPage=-1');
 		const user = mealieUserByEmail(items, email);
 		if (!user) return { state: 'unlinked' };
 		return {
