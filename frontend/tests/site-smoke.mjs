@@ -1,7 +1,6 @@
 // Smoke test for the site pages (home, features). Needs `npm run dev` running.
 // Locally Docker, Mealie and the game servers are out of reach, so it also checks that each page
-// still renders with a plain "could not reach" line. With Mealie out of reach the recipe import is
-// locked, so the recipe checks follow the "Your Mealie account" tile (pass a mock Mealie to see it open).
+// still renders with a plain "could not reach" line. Recipe checks follow the Mealie account tile.
 // Usage: node tests/site-smoke.mjs [baseUrl] [screenshotDir]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
