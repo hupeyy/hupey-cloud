@@ -1,0 +1,42 @@
+<script>
+	let { width = 30, class: className = '' } = $props();
+</script>
+
+<svg class="logo {className}" aria-hidden="true" {width} height={(width * 2) / 3} viewBox="0 0 3 2">
+	<rect
+		x="0"
+		y="1"
+		width="1"
+		height="1"
+		style:fill="var(--ok)"
+		style:stroke="var(--ink)"
+		stroke-width="0.1"
+	/>
+	<rect
+		x="1"
+		y="1"
+		width="1"
+		height="1"
+		style:fill="var(--bad)"
+		style:stroke="var(--ink)"
+		stroke-width="0.1"
+	/>
+	<rect
+		x="2"
+		y="1"
+		width="1"
+		height="1"
+		style:fill="var(--warn)"
+		style:stroke="var(--ink)"
+		stroke-width="0.1"
+	/>
+	<rect
+		x="1"
+		y="0"
+		width="1"
+		height="1"
+		style:fill="var(--violet)"
+		style:stroke="var(--ink)"
+		stroke-width="0.1"
+	/>
+</svg>
