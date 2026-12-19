@@ -54,21 +54,28 @@
 		margin: 0 auto;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 48px;
+		gap: clamp(28px, 5vw, 48px);
 		align-items: center;
 	}
 	.err-code {
 		flex: 0 0 auto;
-		padding: 24px 32px;
+		padding: clamp(14px, 3vw, 24px) clamp(20px, 4vw, 32px);
 		border: 3px solid var(--ink);
 		background: var(--ink);
 		color: var(--bg);
 		box-shadow: 12px 12px 0 var(--shadow);
-		font: 700 clamp(88px, 22vw, 160px) / 1 var(--mono);
+		font: 700 clamp(72px, 20vw, 160px) / 1 var(--mono);
 		letter-spacing: -0.06em;
 	}
+	@media (max-width: 560px) {
+		.err-code {
+			flex-basis: calc(100% - 12px);
+			box-sizing: border-box;
+			text-align: center;
+		}
+	}
 	.err-text {
-		flex: 1 1 420px;
+		flex: 1 1 280px;
 		display: flex;
 		flex-direction: column;
 		gap: 16px;

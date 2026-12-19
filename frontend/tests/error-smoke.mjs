@@ -84,11 +84,53 @@ try {
 		assert.equal(await signIn.getAttribute('href'), '/login?redirectTo=%2Fno-such-page');
 	});
 
-	const phone = await openAs(null, { width: 360, height: 780 });
-	await check('phone: 404 fits 360 px with good contrast', async () => {
-		await showsError(phone, '/no-such-page', { status: 404, code: '404', title: 'Nothing here' });
-		await looksRight(phone, 'phone 404');
-		if (shots) await phone.screenshot({ path: `${shots}/phone-404.png`, fullPage: true });
+	const box = (page, sel) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().toJSON());
+	const STATES = [
+		['user', '/containers', { status: 403, code: '403', title: 'Admins only' }],
+		['user', '/recipes/import', { status: 403, code: '403', title: 'Admins only' }],
+		[null, '/no-such-page', { status: 404, code: '404', title: 'Nothing here' }],
+		[null, '/features/nope', { status: 404, code: '404', title: 'Nothing here' }],
+		['none', '/no-such-page', { status: 404, code: '404', title: 'Nothing here' }]
+	];
+
+	for (const [who, path, want] of STATES) {
+		const tablet = await openAs(who, { width: 768, height: 1024 });
+		await check(
+			`tablet 768: ${want.code} on ${path} (${who ?? 'admin'}) sits beside the code box`,
+			async () => {
+				await showsError(tablet, path, want);
+				const code = await box(tablet, '.err-code');
+				const text = await box(tablet, '.err-text');
+				assert.ok(
+					text.left >= code.right,
+					`text starts at ${text.left}, code ends at ${code.right}`
+				);
+				await looksRight(tablet, `tablet ${path}`);
+			}
+		);
+		await tablet.context().close();
+
+		const phone = await openAs(who, { width: 390, height: 844 });
+		await check(
+			`phone 390: ${want.code} on ${path} (${who ?? 'admin'}) fills the width and the screen`,
+			async () => {
+				await showsError(phone, path, want);
+				const code = await box(phone, '.err-code');
+				const main = await box(phone, '.err-wrap');
+				assert.ok(code.width >= main.width - 16, `code box ${code.width} of ${main.width} px`);
+				const actions = await box(phone, '.err-actions');
+				assert.ok(actions.bottom <= 844, `buttons end at ${actions.bottom} px`);
+				await looksRight(phone, `phone ${path}`);
+			}
+		);
+		await phone.context().close();
+	}
+
+	const small = await openAs(null, { width: 360, height: 780 });
+	await check('phone 360: 404 fits with good contrast', async () => {
+		await showsError(small, '/no-such-page', { status: 404, code: '404', title: 'Nothing here' });
+		await looksRight(small, 'phone 360 404');
+		if (shots) await small.screenshot({ path: `${shots}/phone-404.png`, fullPage: true });
 	});
 
 	await check('no script errors in the browser', async () => {
