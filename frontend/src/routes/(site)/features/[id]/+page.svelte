@@ -48,6 +48,7 @@
 					<div class="card-top">
 						<h3>{tool.title}</h3>
 						{#if tool.admin}<span class="badge">Admins only</span>{/if}
+						{#if tool.locked}<span class="badge">Locked</span>{/if}
 					</div>
 					<p class="ct">{tool.text}</p>
 

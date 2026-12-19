@@ -104,6 +104,13 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 }
 
 const member = await memberPage(SIZES.laptop);
+const recipesFeature = async () => {
+	await member.goto(`${base}/features/recipes`);
+	return {
+		profile: member.getByRole('article').filter({ hasText: 'Your Mealie account' }),
+		importTile: member.getByRole('article').filter({ hasText: 'Import a recipe' })
+	};
+};
 const saveResult = async () => {
 	const res = await fetch(`${base}/recipes/import?/save`, {
 		method: 'POST',
@@ -112,6 +119,34 @@ const saveResult = async () => {
 	});
 	return res.json();
 };
+
+await check(
+	'linked member: the profile widget shows their Mealie account, import is open',
+	async () => {
+		await mockCall('/__reset', 'POST');
+		const { profile, importTile } = await recipesFeature();
+		await profile.getByText('Dev user').waitFor();
+		await profile.getByText('dev@localhost').waitFor();
+		assert.equal(await importTile.getByText('Locked').count(), 0);
+		assert.equal(await importTile.getByRole('link', { name: 'Open the importer' }).count(), 1);
+	}
+);
+
+await check(
+	'unlinked member: the import tile is locked and the profile says not linked',
+	async () => {
+		await mockCall('/__reset', 'POST');
+		await mockCall('/__member-unlinked', 'POST');
+		const { profile, importTile } = await recipesFeature();
+		await profile.getByText(/Not linked yet/).waitFor();
+		await importTile.getByText('Locked', { exact: true }).waitFor();
+		assert.equal(await importTile.getByRole('link', { name: 'Open the importer' }).count(), 0);
+		assert.match(
+			await importTile.getByRole('link', { name: 'Sign in to Mealie' }).getAttribute('href'),
+			/^https:\/\/recipes\.hupey\.cloud/
+		);
+	}
+);
 
 await check('unlinked member: the import page is locked', async () => {
 	await mockCall('/__reset', 'POST');
