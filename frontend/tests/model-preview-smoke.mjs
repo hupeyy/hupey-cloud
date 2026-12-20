@@ -177,13 +177,20 @@ await check('admin: a model file that does not load says so', async () => {
 	await admin.getByText('Could not load /models/nope.glb.').waitFor({ timeout: 1000 });
 });
 
-await check('admin: opening the tool again from the header resets the settings', async () => {
-	await admin.goto(`${url}?rot=10`);
-	await admin.waitForURL(/[?&]rot=10(&|$)/);
-	await admin.locator('header a[href="/model-preview"]').click();
-	await admin.waitForURL(/[?&]rot=180(&|$)/, { timeout: 5000 });
-	assert.equal(await admin.getByLabel(/Rotation/).inputValue(), '180');
-});
+await check(
+	'admin: opening the tool again from the Features menu resets the settings',
+	async () => {
+		await admin.goto(`${url}?rot=10`);
+		await admin.waitForURL(/[?&]rot=10(&|$)/);
+		await admin
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('button', { name: 'Features' })
+			.click();
+		await admin.locator('#features-menu').getByRole('link', { name: '3D model viewer' }).click();
+		await admin.waitForURL(/[?&]rot=180(&|$)/, { timeout: 5000 });
+		assert.equal(await admin.getByLabel(/Rotation/).inputValue(), '180');
+	}
+);
 
 await check('admin: moving a slider updates the URL', async () => {
 	await admin.goto(url);

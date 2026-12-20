@@ -474,6 +474,7 @@ await check('Sign out returns to the home page with the signed-out flag', async 
 		const [posted] = await Promise.all([p.waitForRequest('**/auth/signout'), button.click()]);
 		const callback = new URLSearchParams(posted.postData()).get('callbackUrl');
 		assert.equal(callback, '/?signedout=1', `Sign out on ${path}`);
+		await p.waitForURL(`${base}/?signedout=1`);
 	}
 	await p.context().close();
 });
