@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	DEFAULTS,
-	isModelPath,
+	isSameSiteModelPath,
 	readSettings,
-	settingsQuery,
-	previewFileName
+	settingsQuery
 } from '../../src/lib/pages/model-preview.js';
+import { previewFileName } from '../../src/lib/preview-file-name.js';
 
 const read = (query) => readSettings(new URLSearchParams(query));
 
@@ -73,7 +73,7 @@ test('values between slider steps snap to the nearest step', () => {
 	assert.equal(read('scale=.5').scale, 0.5);
 });
 
-test('isModelPath accepts only local gltf/glb files under /models/', () => {
+test('isSameSiteModelPath accepts only local gltf/glb files under /models/', () => {
 	const pass = ['/models/hupey-cloud.gltf', '/models/robot/scene.gltf', '/models/plane.glb'];
 	const fail = [
 		'',
@@ -89,8 +89,8 @@ test('isModelPath accepts only local gltf/glb files under /models/', () => {
 		'javascript:alert(1)//.glb',
 		' /models/a.glb'
 	];
-	for (const p of pass) assert.equal(isModelPath(p), true, p);
-	for (const p of fail) assert.equal(isModelPath(p), false, JSON.stringify(p));
+	for (const p of pass) assert.equal(isSameSiteModelPath(p), true, p);
+	for (const p of fail) assert.equal(isSameSiteModelPath(p), false, JSON.stringify(p));
 });
 
 test('previewFileName matches the preview the site looks for', () => {

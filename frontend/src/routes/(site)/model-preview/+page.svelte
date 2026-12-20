@@ -5,11 +5,11 @@
 	import {
 		KNOWN_MODELS,
 		LIMITS,
-		isModelPath,
+		isSameSiteModelPath,
 		readSettings,
-		settingsQuery,
-		previewFileName
+		settingsQuery
 	} from '$lib/pages/model-preview.js';
+	import { previewFileName } from '$lib/preview-file-name.js';
 
 	const initial = readSettings(page.url.searchParams);
 	let modelText = $state(initial.model);
@@ -21,15 +21,16 @@
 	let stage = $state();
 	let Canvas = $state();
 	let Model = $state();
-	let routerReady = $state(false);
+	let canReplaceState = $state(false);
 	let loadedModel = $state('');
+	let failedModel = $state('');
 
 	const modelReady = $derived(loadedModel === model);
-	const modelOk = $derived(isModelPath(modelText));
+	const modelOk = $derived(isSameSiteModelPath(modelText));
+	const loadFailure = $derived(`Could not load ${model}.`);
 	const fileName = $derived(previewFileName(model));
 	const query = $derived(settingsQuery({ model, rot, y, scale }));
 
-	// three.js and threlte are ~750 KB, so they load only once this page is open
 	onMount(() => {
 		Promise.all([import('@threlte/core'), import('$lib/components/Model.svelte')])
 			.then(([threlte, m]) => {
@@ -39,21 +40,44 @@
 			.catch(() => (status = 'Could not load the 3D viewer. Reload the page.'));
 	});
 
-	// replaceState throws until the router has finished the first navigation
-	afterNavigate(() => (routerReady = true));
+	function useModel(path) {
+		model = path;
+		loadedModel = '';
+		failedModel = '';
+		status = '';
+	}
 
+	afterNavigate(({ to }) => {
+		canReplaceState = true;
+		const next = readSettings(to.url.searchParams);
+		if (next.model !== model) useModel(next.model);
+		modelText = next.model;
+		({ rot, y, scale } = next);
+	});
+
+	// Safari throws after ~100 replaceState calls in 30 s; a slider drag makes one per step
 	$effect(() => {
-		if (routerReady && location.search !== `?${query}`) replaceState(`?${query}`, {});
+		if (!canReplaceState) return;
+		const next = `?${query}`;
+		const timer = setTimeout(() => location.search !== next && replaceState(next, {}), 250);
+		return () => clearTimeout(timer);
 	});
 
 	function onModelInput() {
-		if (!modelOk || modelText === model) return;
-		model = modelText;
-		loadedModel = '';
+		if (modelOk && modelText !== model) useModel(modelText);
+	}
+
+	function onModelError(path) {
+		failedModel = path;
+		if (path === model) status = loadFailure;
 	}
 
 	function downloadPng() {
 		const canvas = stage?.querySelector('canvas');
+		if (failedModel === model) {
+			status = loadFailure;
+			return;
+		}
 		if (!canvas || !modelReady) {
 			status = 'The model has not loaded yet. Try again in a moment.';
 			return;
@@ -67,7 +91,7 @@
 			link.download = fileName;
 			link.href = URL.createObjectURL(blob);
 			link.click();
-			URL.revokeObjectURL(link.href);
+			setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 			status = `Saved ${fileName}.`;
 		}, 'image/png');
 	}
@@ -104,6 +128,7 @@
 							position={[0, y, 0]}
 							rotationY={(rot * Math.PI) / 180}
 							onload={() => (loadedModel = path)}
+							onerror={() => onModelError(path)}
 						/>
 					{/each}
 				</Canvas>

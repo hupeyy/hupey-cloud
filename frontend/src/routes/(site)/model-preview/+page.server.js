@@ -1,8 +1,7 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { requireUser } from '$lib/server/require-user.js';
 
-export async function load({ parent, url }) {
-	const { session } = await parent();
-	if (!session?.user)
-		redirect(303, `/login?redirectTo=${encodeURIComponent(url.pathname + url.search)}`);
+export async function load(event) {
+	const session = await requireUser(event);
 	if (!session.user.isAdmin) error(403, 'Admins only');
 }

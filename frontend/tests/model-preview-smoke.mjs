@@ -1,5 +1,4 @@
-// Smoke test for the 3D model viewer at /model-preview, an admin tool that renders a model to a PNG.
-// Needs `npm run dev` running. Usage: node tests/model-preview-smoke.mjs [baseUrl]
+// Needs `npm run dev`: the dev_auth cookie works only there. Usage: node tests/model-preview-smoke.mjs [baseUrl]
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { contrastProblems } from './lib/contrast.mjs';
@@ -22,8 +21,7 @@ async function check(name, fn) {
 	}
 }
 
-// a fill before hydration is lost, so fill again until the page shows the state
-async function fillUntil(field, value, shown) {
+async function fillUntilHydrated(field, value, shown) {
 	for (let attempt = 0; attempt < 10; attempt++) {
 		await field.fill(value);
 		if (
@@ -37,6 +35,19 @@ async function fillUntil(field, value, shown) {
 	throw new Error(`the page never reacted to ${value}`);
 }
 
+async function expectDownload(button, name) {
+	for (let attempt = 0; attempt < 30; attempt++) {
+		const download = button
+			.page()
+			.waitForEvent('download', { timeout: 500 })
+			.catch(() => null);
+		await button.click();
+		const saved = await download;
+		if (saved) return assert.equal(saved.suggestedFilename(), name);
+	}
+	throw new Error(`no download of ${name}`);
+}
+
 async function openAs(who, viewport = { width: 1280, height: 900 }) {
 	const context = await browser.newContext({ viewport, acceptDownloads: true });
 	await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
@@ -45,9 +56,9 @@ async function openAs(who, viewport = { width: 1280, height: 900 }) {
 	page.on('pageerror', (err) => consoleErrors.push(`${who}: ${err.message}`));
 	page.on('console', (m) => {
 		const expected403 = who === 'user' && m.text().includes('403');
-		// Each goto cancels the model download of the page it leaves
 		const abortedLoad = m.text() === 'Error in asyncWritable: Failed to fetch';
-		if (m.type() === 'error' && !expected403 && !abortedLoad)
+		const expectedMissing = current.includes('does not load');
+		if (m.type() === 'error' && !expected403 && !abortedLoad && !expectedMissing)
 			consoleErrors.push(`${current}: ${m.text()}`);
 	});
 	return page;
@@ -65,6 +76,10 @@ await check('plain user: 403', async () => {
 	const res = await plain.goto(url);
 	assert.equal(res.status(), 403);
 	assert.equal(await plain.getByRole('button', { name: 'Download PNG' }).count(), 0);
+});
+await check('plain user: no link to the tool in the menu', async () => {
+	await plain.goto(`${base}/portfolio`);
+	assert.equal(await plain.locator('#site-menu a[href="/model-preview"]').count(), 0);
 });
 await check('plain user: no link to the tool in the header', async () => {
 	await plain.goto(`${base}/features/recipes`);
@@ -113,8 +128,19 @@ await check('admin: settings in the URL fill the form', async () => {
 	await admin.getByText('Rotation · 35°').waitFor();
 });
 
+await check('admin: link to the tool in the menu', async () => {
+	await admin.goto(`${base}/portfolio`);
+	assert.equal(await admin.locator('#site-menu a[href="/model-preview"]').count(), 1);
+});
+
 await check('admin: a model from another site is not loaded', async () => {
+	const offSite = [];
+	const record = (req) => new URL(req.url()).hostname === 'evil.example' && offSite.push(req.url());
+	admin.on('request', record);
 	await admin.goto(`${url}?model=https://evil.example/x.glb`);
+	await admin.waitForLoadState('networkidle');
+	admin.off('request', record);
+	assert.deepEqual(offSite, []);
 	assert.equal(
 		await admin.getByLabel('Model', { exact: true }).inputValue(),
 		'/models/hupey-cloud.gltf'
@@ -124,16 +150,35 @@ await check('admin: a model from another site is not loaded', async () => {
 await check('admin: a bad model path is flagged and not used', async () => {
 	await admin.goto(url);
 	const field = admin.getByLabel('Model', { exact: true });
-	await fillUntil(field, 'https://evil.example/x.glb', () =>
+	await fillUntilHydrated(field, 'https://evil.example/x.glb', () =>
 		admin.getByText('Use a .gltf or .glb file under /models/.').waitFor({ timeout: 1000 })
 	);
 	assert.equal(await field.getAttribute('aria-invalid'), 'true');
+	await admin.getByLabel(/Rotation/).fill('91');
+	await admin.waitForURL(/[?&]rot=91(&|$)/);
 	assert.ok(!admin.url().includes('evil'), admin.url());
+});
+
+await check('admin: a model file that does not load says so', async () => {
+	await admin.goto(url);
+	await fillUntilHydrated(admin.getByLabel('Model', { exact: true }), '/models/nope.glb', () =>
+		admin.getByText('Could not load /models/nope.glb.').waitFor({ timeout: 5000 })
+	);
+	await admin.getByRole('button', { name: 'Download PNG' }).click();
+	await admin.getByText('Could not load /models/nope.glb.').waitFor({ timeout: 1000 });
+});
+
+await check('admin: opening the tool again from the header resets the settings', async () => {
+	await admin.goto(`${url}?rot=10`);
+	await admin.waitForURL(/[?&]rot=10(&|$)/);
+	await admin.locator('header a[href="/model-preview"]').click();
+	await admin.waitForURL(/[?&]rot=180(&|$)/, { timeout: 5000 });
+	assert.equal(await admin.getByLabel(/Rotation/).inputValue(), '180');
 });
 
 await check('admin: moving a slider updates the URL', async () => {
 	await admin.goto(url);
-	await fillUntil(admin.getByLabel(/Rotation/), '90', () =>
+	await fillUntilHydrated(admin.getByLabel(/Rotation/), '90', () =>
 		admin.waitForURL(/[?&]rot=90(&|$)/, { timeout: 1000 })
 	);
 });
@@ -183,6 +228,33 @@ await check('admin: Download PNG before the model loads saves nothing and says w
 		let downloaded = false;
 		admin.once('download', () => (downloaded = true));
 		await admin.getByRole('button', { name: 'Download PNG' }).click();
+		await admin
+			.getByRole('status')
+			.getByText(/not loaded yet/)
+			.waitFor();
+		assert.equal(downloaded, false);
+	} finally {
+		await admin.unrouteAll({ behavior: 'ignoreErrors' });
+	}
+});
+await check('admin: going back to the last model waits for it to draw again', async () => {
+	await admin.route('**/models/other.gltf', () => {});
+	try {
+		await admin.goto(url);
+		const download = admin.getByRole('button', { name: 'Download PNG' });
+		await expectDownload(download, 'hupey-cloud.png');
+		let downloaded = false;
+		admin.once('download', () => (downloaded = true));
+		await admin.evaluate(() => {
+			const field = document.getElementById('mp-model');
+			for (const path of ['/models/other.gltf', '/models/hupey-cloud.gltf']) {
+				field.value = path;
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+			[...document.querySelectorAll('button')]
+				.find((b) => b.textContent === 'Download PNG')
+				.click();
+		});
 		await admin
 			.getByRole('status')
 			.getByText(/not loaded yet/)
