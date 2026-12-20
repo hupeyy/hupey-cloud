@@ -13,7 +13,8 @@
 		rotationY = 0,
 		rotator = false,
 		oscillator = false,
-		onload = () => {} // Called once the model is in the scene
+		onload = () => {}, // Called once the model is in the scene
+		onerror = () => {}
 	} = $props();
 
 	let rotationAnimation = $state(rotationY);
@@ -22,11 +23,8 @@
 	let wasRotating = $state(false);
 
 	// Load the model
-	const model = useGltf(modelURL, {
-		onError: (error) => {
-			console.error('Failed to load GLTF model:', error);
-		}
-	});
+	const model = useGltf(modelURL);
+	model.promise.catch(onerror);
 
 	// Animation task
 	useTask((delta) => {

@@ -48,6 +48,23 @@
 					<div class="card-top">
 						<h3>{tool.title}</h3>
 						{#if tool.admin}<span class="badge">Admins only</span>{/if}
+						{#if tool.locked}
+							<span class="badge locked"
+								><svg
+									class="lock-icon"
+									viewBox="0 0 24 24"
+									width="12"
+									height="12"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									aria-hidden="true"
+									><rect x="5" y="11" width="14" height="10" rx="1" /><path
+										d="M8 11V7a4 4 0 0 1 8 0v4"
+									/></svg
+								>Locked</span
+							>
+						{/if}
 					</div>
 					<p class="ct">{tool.text}</p>
 
@@ -78,3 +95,11 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.badge.locked {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
+	}
+</style>

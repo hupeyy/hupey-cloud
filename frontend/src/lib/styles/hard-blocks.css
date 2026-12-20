@@ -1,5 +1,3 @@
-/* Hard blocks style for the site pages: white, black, green, red, blue and yellow.
-   Ink on the coloured blocks is black. */
 @font-face {
 	font-family: 'Space Grotesk';
 	src: url('/fonts/SpaceGrotesk-Variable.woff2') format('woff2');
@@ -29,6 +27,7 @@
 	--bad: #ff2d2d;
 	--info: #3b8bff;
 	--warn: #ffd60a;
+	--violet: #a855f7;
 	--stop: #ff2d2d;
 	--focus: #3b8bff;
 	color-scheme: light;
@@ -100,19 +99,31 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 24px;
-	min-height: 72px;
-	padding: 12px max(16px, 3vw);
+	gap: 12px 24px;
+	padding: 14px max(16px, 5vw);
 	background: var(--fg);
 	color: var(--bg);
+	border-bottom: 6px solid;
+	border-image: linear-gradient(
+			90deg,
+			var(--ok) 0 25%,
+			var(--bad) 25% 50%,
+			var(--warn) 50% 75%,
+			var(--violet) 75%
+		)
+		1;
 }
 .hb .brand {
 	display: inline-flex;
 	align-items: center;
-	gap: 12px;
+	gap: 14px;
 	min-height: 44px;
 	font: 700 20px var(--mono);
 	text-decoration: none;
+}
+.hb .brand .logo {
+	flex: none;
+	display: block;
 }
 .hb .mark {
 	width: 16px;
@@ -131,13 +142,11 @@
 	align-items: center;
 	gap: 8px;
 	min-height: 44px;
-	padding: 0 16px;
+	padding: 0 14px;
 	border: 2px solid var(--bg);
 	background: transparent;
 	color: var(--bg);
-	font:
-		700 15px 'Space Grotesk',
-		sans-serif;
+	font: 700 14px var(--mono);
 	text-decoration: none;
 	cursor: pointer;
 }
@@ -145,8 +154,7 @@
 	background: var(--hdr-hover);
 }
 .hb .nb.on {
-	background: var(--ok);
-	border-color: var(--ok);
+	background: var(--bg);
 	color: var(--fg);
 }
 .hb .nb.sm {
@@ -193,19 +201,73 @@
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	margin-left: auto;
 	font-size: 14px;
+}
+.hb .me {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	font-weight: 700;
+	text-decoration: none;
 }
 .hb .av {
 	width: 34px;
 	height: 34px;
 	display: grid;
 	place-items: center;
+	border: 2px solid var(--bg);
 	background: var(--info);
 	color: var(--fg);
 	font: 700 12px var(--mono);
 }
 .hb .av.admin {
 	background: var(--bad);
+}
+.hb .mm-toggle {
+	display: none;
+	justify-content: center;
+	width: 44px;
+	padding: 0;
+}
+.hb .mm-bars {
+	position: relative;
+	width: 20px;
+	height: 14px;
+}
+.hb .mm-bars span {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 2px;
+	background: currentColor;
+	transition:
+		transform 200ms ease-out,
+		opacity 200ms ease-out;
+}
+.hb .mm-bars span:nth-child(1) {
+	top: 0;
+}
+.hb .mm-bars span:nth-child(2) {
+	top: 6px;
+}
+.hb .mm-bars span:nth-child(3) {
+	top: 12px;
+}
+.hb .mm-toggle[aria-expanded='true'] .mm-bars span:nth-child(1) {
+	transform: translateY(6px) rotate(45deg);
+}
+.hb .mm-toggle[aria-expanded='true'] .mm-bars span:nth-child(2) {
+	opacity: 0;
+}
+.hb .mm-toggle[aria-expanded='true'] .mm-bars span:nth-child(3) {
+	transform: translateY(-6px) rotate(-45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.hb .mm-bars span {
+		transition: none;
+	}
 }
 
 .hb .main {
@@ -226,6 +288,35 @@
 	color: var(--bg);
 	font: 700 12px var(--mono);
 	text-transform: uppercase;
+}
+.hb .chip {
+	display: inline-block;
+	padding: 2px 8px;
+	border: 2px solid var(--fg);
+	background: var(--bg);
+	color: var(--ink);
+	font: 700 12px var(--mono);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+.hb :is(.eyebrow, .chip).ok {
+	background: var(--ok);
+	color: var(--ink);
+}
+.hb :is(.eyebrow, .chip).warn {
+	background: var(--warn);
+	color: var(--ink);
+}
+.hb :is(.eyebrow, .chip).bad {
+	background: var(--bad);
+	color: var(--ink);
+}
+.hb :is(.eyebrow, .chip).violet {
+	background: var(--violet);
+	color: var(--ink);
+}
+.hb .chip.dim {
+	background: var(--hdr-dim);
 }
 .hb .h1 {
 	margin: 0 0 8px;
@@ -309,10 +400,11 @@
 	cursor: pointer;
 }
 .hb .btn {
-	background: var(--bad);
+	background: var(--warn);
 	align-self: flex-start;
 }
-.hb .btn2 {
+.hb .btn2,
+.hb .btn.ghost {
 	background: var(--bg);
 }
 .hb .btn:active,
@@ -606,6 +698,11 @@
 .hb .band .h1 {
 	max-width: 14ch;
 }
+.hb .band-logo {
+	display: inline-block;
+	margin-right: 18px;
+	vertical-align: -0.02em;
+}
 .hb .band .mark {
 	display: inline-block;
 	width: 28px;
@@ -748,14 +845,7 @@
 	}
 }
 
-@media (max-width: 720px) {
-	.hb .h1 {
-		font-size: 44px;
-	}
-	.hb .proto-note,
-	.hb .who-name {
-		display: none;
-	}
+@media (max-width: 900px) {
 	.hb .brand {
 		order: 1;
 	}
@@ -767,7 +857,69 @@
 		order: 3;
 		flex-basis: 100%;
 	}
+	.hb .has-menu {
+		flex-wrap: nowrap;
+	}
+	.hb .has-menu .brand {
+		flex: none;
+	}
+	.hb .has-menu .nav,
+	.hb .has-menu .hdr-signout {
+		display: none;
+	}
+	.hb .has-menu .who,
+	.hb .has-menu .me {
+		min-width: 0;
+	}
+	.hb .has-menu .who-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.hb .has-menu .mm-toggle {
+		display: inline-flex;
+		flex: none;
+	}
+}
+
+@media (max-width: 720px) {
+	.hb .hdr {
+		gap: 8px 24px;
+		padding-block: 12px;
+	}
+	.hb .h1 {
+		font-size: 44px;
+	}
+	.hb .proto-note,
+	.hb .who-name {
+		display: none;
+	}
+	.hb .me .who-name {
+		display: inline;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.hb .has-menu .me .who-name {
+		position: static;
+		width: auto;
+		height: auto;
+		clip-path: none;
+		text-overflow: ellipsis;
+	}
 	.hb .band {
 		padding-top: 40px;
+	}
+}
+
+@media (max-width: 400px) {
+	.hb .hdr {
+		column-gap: 12px;
+	}
+	.hb .brand {
+		font-size: 18px;
 	}
 }

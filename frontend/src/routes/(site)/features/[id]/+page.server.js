@@ -12,7 +12,7 @@ export async function load({ params, parent, url }) {
 
 	const [{ states, statusError }, tools] = await Promise.all([
 		appStatesForPage('feature'),
-		toolsFor(feature, { isAdmin: Boolean(session.user.isAdmin) })
+		toolsFor(feature, { email: session.user.email })
 	]);
 	return { feature: { ...feature, status: appStatus(states, feature.app), tools }, statusError };
 }
