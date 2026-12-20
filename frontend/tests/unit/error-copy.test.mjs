@@ -28,7 +28,3 @@ test('any other status keeps its own code and says something broke', () => {
 		assert.equal(copy.shadow, 'violet');
 	}
 });
-
-test('a missing status is treated as 500', () => {
-	assert.equal(errorCopy(undefined).code, '500');
-});

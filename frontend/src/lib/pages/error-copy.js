@@ -17,6 +17,6 @@ const BROKE = {
 	shadow: 'violet'
 };
 
-export function errorCopy(status = 500) {
+export function errorCopy(status) {
 	return { code: String(status), ...(COPY[status] ?? BROKE) };
 }
