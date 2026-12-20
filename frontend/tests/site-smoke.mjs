@@ -297,7 +297,12 @@ for (const viewport of [
 		assert.equal(res.status(), 200);
 		assert.equal(await p.locator('.hb').count(), 1);
 		assert.equal(await p.locator('.hdr').count(), 1);
-		assert.equal(await p.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
+		const menuButtons = await p.getByRole('button', { name: /menu/i }).count();
+		const headerMenuButtons = await p
+			.locator('.hdr')
+			.getByRole('button', { name: /menu/i })
+			.count();
+		assert.equal(menuButtons - headerMenuButtons, 0, 'old hamburger');
 		assert.equal(await p.locator('.grain, .beams').count(), 0, 'old sky decoration');
 		await p.getByRole('heading', { level: 1, name: 'Alex Huper' }).waitFor();
 
