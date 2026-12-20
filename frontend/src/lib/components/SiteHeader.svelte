@@ -4,10 +4,13 @@
 	import { SIGNED_OUT_REDIRECT } from '$lib/signed-out.js';
 	import { features } from '$lib/pages/features.js';
 	import Logo from '$lib/components/Logo.svelte';
+	import SiteMenu from '$lib/components/SiteMenu.svelte';
 
-	let { user } = $props();
+	let { user, siteMenuOpen = $bindable(false) } = $props();
 	let menuOpen = $state(false);
 	let menuButton = $state();
+	let siteMenuButton = $state();
+	let header = $state();
 
 	const initials = $derived(
 		(user?.name ?? user?.email ?? '?')
@@ -18,19 +21,30 @@
 			.join('')
 	);
 	const path = $derived(page.url.pathname);
-	const onFeature = $derived(path.startsWith('/features/'));
+	const onModelViewer = $derived(path === '/model-preview');
+	const onFeature = $derived(path.startsWith('/features/') || onModelViewer);
 	const onContainers = $derived(path === '/containers');
-	const onModelPreview = $derived(path === '/model-preview');
 	const onAccount = $derived(path === '/account');
 	const onLogin = $derived(path === '/login');
+	const signInHref = $derived(
+		onLogin ? page.url.pathname + page.url.search : `/login?redirectTo=${encodeURIComponent(path)}`
+	);
 
 	$effect(() => {
 		path;
 		menuOpen = false;
+		siteMenuOpen = false;
 	});
 
+	function closeSiteMenu({ refocus }) {
+		siteMenuOpen = false;
+		if (refocus) siteMenuButton?.focus();
+	}
+
 	function onKey(e) {
-		if (e.key !== 'Escape' || !menuOpen) return;
+		if (e.key !== 'Escape') return;
+		if (siteMenuOpen) closeSiteMenu({ refocus: true });
+		if (!menuOpen) return;
 		menuOpen = false;
 		menuButton?.focus();
 	}
@@ -38,7 +52,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<header class="hdr">
+<header class="hdr has-menu" bind:this={header}>
 	<a class="brand" href="/"><Logo />hupey.cloud</a>
 	{#if user}
 		<nav class="nav" aria-label="Main">
@@ -75,6 +89,16 @@
 								>
 							</li>
 						{/each}
+						{#if user.isAdmin}
+							<li>
+								<a
+									class="mi"
+									class:on={onModelViewer}
+									href="/model-preview"
+									aria-current={onModelViewer ? 'page' : undefined}>3D model viewer</a
+								>
+							</li>
+						{/if}
 					</ul>
 				{/if}
 			</div>
@@ -85,12 +109,6 @@
 					href="/containers"
 					aria-current={onContainers ? 'page' : undefined}>Containers</a
 				>
-				<a
-					class="nb"
-					class:on={onModelPreview}
-					href="/model-preview"
-					aria-current={onModelPreview ? 'page' : undefined}>Model preview</a
-				>
 			{/if}
 		</nav>
 	{/if}
@@ -100,18 +118,28 @@
 				<span class="av" class:admin={user.isAdmin} aria-hidden="true">{initials}</span>
 				<span class="who-name">{user.name ?? user.email}</span>
 			</a>
-			<button class="nb" type="button" onclick={() => signOut({ redirectTo: SIGNED_OUT_REDIRECT })}
-				>Sign out</button
+			<button
+				class="nb hdr-signout"
+				type="button"
+				onclick={() => signOut({ redirectTo: SIGNED_OUT_REDIRECT })}>Sign out</button
 			>
 		{:else}
-			<a
-				class="nb"
-				class:on={onLogin}
-				href={onLogin
-					? page.url.pathname + page.url.search
-					: `/login?redirectTo=${encodeURIComponent(path)}`}
-				aria-current={onLogin ? 'page' : undefined}>Sign in</a
+			<a class="nb" class:on={onLogin} href={signInHref} aria-current={onLogin ? 'page' : undefined}
+				>Sign in</a
 			>
 		{/if}
+		<button
+			class="nb mm-toggle"
+			type="button"
+			aria-label="Menu"
+			aria-expanded={siteMenuOpen}
+			aria-controls="site-menu-compact"
+			bind:this={siteMenuButton}
+			onclick={() => (siteMenuOpen = !siteMenuOpen)}
+		>
+			<span class="mm-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+		</button>
 	</div>
 </header>
+
+<SiteMenu bind:open={siteMenuOpen} {user} anchor={header} {signInHref} onclose={closeSiteMenu} />

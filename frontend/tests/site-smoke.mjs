@@ -394,7 +394,7 @@ await check('signed out: the header shows only the logo and Sign in', async () =
 	await visitor.goto(base);
 	assert.equal(await visitor.getByRole('navigation', { name: 'Main' }).count(), 0);
 	assert.equal(await visitor.getByRole('button', { name: 'Features' }).count(), 0);
-	const links = await visitor.locator('.hdr a, .hdr button').allInnerTexts();
+	const links = await visitor.locator('.hdr :is(a, button):visible').allInnerTexts();
 	assert.deepEqual(
 		links.map((t) => t.trim()),
 		['hupey.cloud', 'Sign in']
@@ -474,6 +474,7 @@ await check('Sign out returns to the home page with the signed-out flag', async 
 		const [posted] = await Promise.all([p.waitForRequest('**/auth/signout'), button.click()]);
 		const callback = new URLSearchParams(posted.postData()).get('callbackUrl');
 		assert.equal(callback, '/?signedout=1', `Sign out on ${path}`);
+		await p.waitForURL(`${base}/?signedout=1`);
 	}
 	await p.context().close();
 });

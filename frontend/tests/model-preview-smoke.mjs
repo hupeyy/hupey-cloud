@@ -81,10 +81,15 @@ await check('plain user: no link to the tool in the menu', async () => {
 	await plain.goto(`${base}/portfolio`);
 	assert.equal(await plain.locator('#site-menu a[href="/model-preview"]').count(), 0);
 });
-await check('plain user: no link to the tool in the header', async () => {
-	await plain.goto(`${base}/features/recipes`);
-	await plain.getByText('Dev user').waitFor();
-	assert.equal(await plain.locator('header a[href="/model-preview"]').count(), 0);
+await check('plain user: no 3D model viewer link in the header', async () => {
+	await plain.goto(`${base}/features/recipes`, { waitUntil: 'networkidle' });
+	await plain.locator('.who-name', { hasText: 'Dev user' }).waitFor();
+	await plain
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Features' })
+		.click();
+	await plain.locator('#features-menu').waitFor();
+	assert.equal(await plain.getByRole('link', { name: /Model preview|3D model viewer/ }).count(), 0);
 });
 await plain.context().close();
 
@@ -110,9 +115,13 @@ await check('admin: the page in the shared shell, as the design', async () => {
 	await admin.getByRole('button', { name: 'Copy link with settings' }).waitFor();
 });
 
-await check('admin: link to the tool in the header, marked current', async () => {
-	await admin.goto(url);
-	const link = admin.locator('header a[href="/model-preview"]');
+await check('admin: 3D model viewer in the Features dropdown, marked current', async () => {
+	await admin.goto(url, { waitUntil: 'networkidle' });
+	await admin
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('button', { name: 'Features' })
+		.click();
+	const link = admin.locator('#features-menu').getByRole('link', { name: '3D model viewer' });
 	assert.equal(await link.getAttribute('aria-current'), 'page');
 });
 
@@ -168,13 +177,20 @@ await check('admin: a model file that does not load says so', async () => {
 	await admin.getByText('Could not load /models/nope.glb.').waitFor({ timeout: 1000 });
 });
 
-await check('admin: opening the tool again from the header resets the settings', async () => {
-	await admin.goto(`${url}?rot=10`);
-	await admin.waitForURL(/[?&]rot=10(&|$)/);
-	await admin.locator('header a[href="/model-preview"]').click();
-	await admin.waitForURL(/[?&]rot=180(&|$)/, { timeout: 5000 });
-	assert.equal(await admin.getByLabel(/Rotation/).inputValue(), '180');
-});
+await check(
+	'admin: opening the tool again from the Features menu resets the settings',
+	async () => {
+		await admin.goto(`${url}?rot=10`);
+		await admin.waitForURL(/[?&]rot=10(&|$)/);
+		await admin
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('button', { name: 'Features' })
+			.click();
+		await admin.locator('#features-menu').getByRole('link', { name: '3D model viewer' }).click();
+		await admin.waitForURL(/[?&]rot=180(&|$)/, { timeout: 5000 });
+		assert.equal(await admin.getByLabel(/Rotation/).inputValue(), '180');
+	}
+);
 
 await check('admin: moving a slider updates the URL', async () => {
 	await admin.goto(url);
