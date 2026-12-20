@@ -20,6 +20,7 @@
 	const path = $derived(page.url.pathname);
 	const onFeature = $derived(path.startsWith('/features/'));
 	const onContainers = $derived(path === '/containers');
+	const onModelPreview = $derived(path === '/model-preview');
 	const onAccount = $derived(path === '/account');
 	const onLogin = $derived(path === '/login');
 
@@ -83,6 +84,12 @@
 					class:on={onContainers}
 					href="/containers"
 					aria-current={onContainers ? 'page' : undefined}>Containers</a
+				>
+				<a
+					class="nb"
+					class:on={onModelPreview}
+					href="/model-preview"
+					aria-current={onModelPreview ? 'page' : undefined}>Model preview</a
 				>
 			{/if}
 		</nav>

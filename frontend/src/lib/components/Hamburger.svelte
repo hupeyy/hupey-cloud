@@ -20,7 +20,8 @@
 					...(session.user.isAdmin
 						? [
 								{ href: '/containers', label: 'Containers' },
-								{ href: '/recipes/import', label: 'Import recipe' }
+								{ href: '/recipes/import', label: 'Import recipe' },
+								{ href: '/model-preview', label: 'Model preview' }
 							]
 						: [])
 				]
