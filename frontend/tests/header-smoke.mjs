@@ -332,6 +332,17 @@ for (const [width, hasMenu] of [
 	await p.context().close();
 }
 
+const nameless = await openAs('noname', { width: 1440, height: 900 });
+await check(
+	'no display name: header and account avatars both show the email initials',
+	async () => {
+		await nameless.goto(`${base}/account`, { waitUntil: 'networkidle' });
+		assert.equal((await hdr(nameless).locator('.av').innerText()).trim(), 'DL');
+		assert.equal((await nameless.locator('.acct-av').innerText()).trim(), 'DL');
+	}
+);
+await nameless.context().close();
+
 const narrow = await openAs('admin', { width: 320, height: 640 });
 await check('320 px: header and open menu fit without sideways scroll', async () => {
 	await narrow.goto(base, { waitUntil: 'networkidle' });

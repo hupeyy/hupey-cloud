@@ -49,11 +49,6 @@ async function showsError(page, path, { status, code, title }) {
 	assert.equal(await page.locator('.err-code').innerText(), code);
 	assert.equal(await page.locator('.hb').count(), 1, 'site wrapper');
 	assert.equal(await page.locator('.hdr').count(), 1, 'new header');
-	assert.equal(
-		await page.getByRole('button', { name: 'Toggle navigation menu' }).count(),
-		0,
-		'old hamburger'
-	);
 	await page.getByRole('link', { name: 'Back to home' }).waitFor();
 }
 

@@ -127,14 +127,15 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 		const res = await page.goto(`${base}/recipes/import`);
 		assert.equal(res.status(), 200);
 		assert.equal(await page.locator('.hb').count(), 1, 'site shell');
-		assert.equal(await page.getByRole('button', { name: /^menu$/i }).count(), 0, 'old hamburger');
 		await page.getByRole('heading', { level: 1, name: 'Import a recipe' }).waitFor();
 		assert.match(await currentStep(page), /1 · Link/);
 		await page.getByLabel('Post link').waitFor();
 		await looksRight(page, `${size} step 1`);
 		if (small) {
-			await page.getByRole('button', { name: 'Features' }).click();
-			await page.locator('#features-menu').waitFor();
+			await page.locator('.hdr').getByRole('button', { name: 'Menu' }).click();
+			const menu = page.getByRole('navigation', { name: 'Menu' });
+			await menu.getByRole('button', { name: 'Features' }).click();
+			await menu.locator('#mm-features').waitFor();
 			await page.waitForTimeout(400);
 			await page.keyboard.press('Escape');
 		}
