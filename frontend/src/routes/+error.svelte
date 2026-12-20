@@ -6,6 +6,7 @@
 
 	const user = $derived(page.data.session?.user);
 	const copy = $derived(errorCopy(page.status));
+	let siteMenuOpen = $state(false);
 </script>
 
 <svelte:head>
@@ -13,9 +14,9 @@
 </svelte:head>
 
 <div class="hb err-page">
-	<SiteHeader {user} />
+	<SiteHeader {user} bind:siteMenuOpen />
 
-	<main class="main err-main">
+	<main class="main err-main" inert={siteMenuOpen}>
 		<div class="err-wrap">
 			<div class="err-code" style:--shadow="var(--{copy.shadow})" aria-hidden="true">
 				{copy.code}

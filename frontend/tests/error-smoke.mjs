@@ -49,7 +49,11 @@ async function showsError(page, path, { status, code, title }) {
 	assert.equal(await page.locator('.err-code').innerText(), code);
 	assert.equal(await page.locator('.hb').count(), 1, 'site wrapper');
 	assert.equal(await page.locator('.hdr').count(), 1, 'new header');
-	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
+	assert.equal(
+		await page.getByRole('button', { name: 'Toggle navigation menu' }).count(),
+		0,
+		'old hamburger'
+	);
 	await page.getByRole('link', { name: 'Back to home' }).waitFor();
 }
 
@@ -127,6 +131,11 @@ try {
 		await showsError(small, '/no-such-page', { status: 404, code: '404', title: 'Nothing here' });
 		await looksRight(small, 'phone 360 404');
 		if (shots) await small.screenshot({ path: `${shots}/phone-404.png`, fullPage: true });
+	});
+
+	await check('phone 360: the site menu makes the error page inert', async () => {
+		await small.getByRole('button', { name: 'Menu', exact: true }).click();
+		await small.locator('main[inert]').waitFor({ state: 'attached', timeout: 3000 });
 	});
 
 	await check('no script errors in the browser', async () => {
