@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { signOut } from '@auth/sveltekit/client';
 	import { SIGNED_OUT_REDIRECT } from '$lib/signed-out.js';
+	import { initialsOf } from '$lib/initials.js';
 	import { features } from '$lib/pages/features.js';
 	import Logo from '$lib/components/Logo.svelte';
 	import SiteMenu from '$lib/components/SiteMenu.svelte';
@@ -12,14 +13,7 @@
 	let siteMenuButton = $state();
 	let header = $state();
 
-	const initials = $derived(
-		(user?.name ?? user?.email ?? '?')
-			.split(/[\s@.]+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((w) => w[0].toUpperCase())
-			.join('')
-	);
+	const initials = $derived(initialsOf(user));
 	const path = $derived(page.url.pathname);
 	const onModelViewer = $derived(path === '/model-preview');
 	const onFeature = $derived(path.startsWith('/features/') || onModelViewer);
