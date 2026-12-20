@@ -9,7 +9,7 @@
 		readSettings,
 		settingsQuery
 	} from '$lib/pages/model-preview.js';
-	import { previewFileName } from '$lib/preview-file-name.js';
+	import { sitePreviewImageName } from '$lib/preview-file-name.js';
 
 	const initial = readSettings(page.url.searchParams);
 	let modelText = $state(initial.model);
@@ -28,7 +28,7 @@
 	const modelReady = $derived(loadedModel === model);
 	const modelOk = $derived(isSameSiteModelPath(modelText));
 	const loadFailure = $derived(`Could not load ${model}.`);
-	const fileName = $derived(previewFileName(model));
+	const fileName = $derived(sitePreviewImageName(model));
 	const query = $derived(settingsQuery({ model, rot, y, scale }));
 
 	onMount(() => {

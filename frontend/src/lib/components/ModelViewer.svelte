@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { previewFileName } from '$lib/preview-file-name.js';
+	import { sitePreviewImageName } from '$lib/preview-file-name.js';
 
 	// The preview image is in the server-rendered page, so it shows straight away on
 	// every screen. On wider screens the live 3D model replaces it once it has loaded.
@@ -34,7 +34,7 @@
 		return () => query.removeEventListener('change', update);
 	});
 
-	const previewPath = previewImage || `/images/previews/${previewFileName(modelURL)}`;
+	const previewPath = previewImage || `/images/previews/${sitePreviewImageName(modelURL)}`;
 	const showPreview = $derived(previewImage !== false && !previewFailed && !(live && modelReady));
 
 	// Load the 3D runtime only once the live model is actually needed

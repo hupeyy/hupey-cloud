@@ -6,7 +6,7 @@ import {
 	readSettings,
 	settingsQuery
 } from '../../src/lib/pages/model-preview.js';
-import { previewFileName } from '../../src/lib/preview-file-name.js';
+import { sitePreviewImageName } from '../../src/lib/preview-file-name.js';
 
 const read = (query) => readSettings(new URLSearchParams(query));
 
@@ -93,8 +93,8 @@ test('isSameSiteModelPath accepts only local gltf/glb files under /models/', () 
 	for (const p of fail) assert.equal(isSameSiteModelPath(p), false, JSON.stringify(p));
 });
 
-test('previewFileName matches the preview the site looks for', () => {
-	assert.equal(previewFileName('/models/hupey-cloud.gltf'), 'hupey-cloud.png');
-	assert.equal(previewFileName('/models/plane.glb'), 'plane.png');
-	assert.equal(previewFileName('/models/robot/scene.gltf'), 'robot.png');
+test('sitePreviewImageName matches the preview the site looks for', () => {
+	assert.equal(sitePreviewImageName('/models/hupey-cloud.gltf'), 'hupey-cloud.png');
+	assert.equal(sitePreviewImageName('/models/plane.glb'), 'plane.png');
+	assert.equal(sitePreviewImageName('/models/robot/scene.gltf'), 'robot.png');
 });
