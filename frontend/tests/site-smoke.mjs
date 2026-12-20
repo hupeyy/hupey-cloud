@@ -47,7 +47,7 @@ async function looksRight(page, label) {
 
 const page = await open({ width: 1280, height: 900 });
 
-await check('home: band, four feature tiles with a status, no old menu', async () => {
+await check('home: band, four feature tiles with a status', async () => {
 	const res = await page.goto(base);
 	assert.equal(res.status(), 200);
 	await page.getByRole('heading', { level: 1, name: 'Take to the skies' }).waitFor();
@@ -55,7 +55,6 @@ await check('home: band, four feature tiles with a status, no old menu', async (
 	assert.equal(tiles.length, 4);
 	for (const t of tiles) assert.match(t, /Running|Starting|Stopped|Unhealthy|Unknown/);
 	assert.equal(await page.locator('.hb').count(), 1);
-	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
 	await page.getByRole('link', { name: 'See my work' }).waitFor();
 	await looksRight(page, 'home');
 	if (shots) await page.screenshot({ path: `${shots}/home.png`, fullPage: true });
@@ -297,12 +296,6 @@ for (const viewport of [
 		assert.equal(res.status(), 200);
 		assert.equal(await p.locator('.hb').count(), 1);
 		assert.equal(await p.locator('.hdr').count(), 1);
-		const menuButtons = await p.getByRole('button', { name: /menu/i }).count();
-		const headerMenuButtons = await p
-			.locator('.hdr')
-			.getByRole('button', { name: /menu/i })
-			.count();
-		assert.equal(menuButtons - headerMenuButtons, 0, 'old hamburger');
 		assert.equal(await p.locator('.grain, .beams').count(), 0, 'old sky decoration');
 		await p.getByRole('heading', { level: 1, name: 'Alex Huper' }).waitFor();
 
@@ -365,7 +358,6 @@ await check('account: in the site shell with the account details and five tiles'
 	const res = await page.goto(`${base}/account`);
 	assert.equal(res.status(), 200);
 	assert.equal(await page.locator('.hb').count(), 1);
-	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
 	await page.getByRole('heading', { level: 1, name: 'Hi, Dev' }).waitFor();
 	await page.getByText('Your account', { exact: true }).waitFor();
 	assert.equal(await page.locator('.acct-av').innerText(), 'DA');

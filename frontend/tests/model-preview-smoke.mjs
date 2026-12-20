@@ -77,10 +77,6 @@ await check('plain user: 403', async () => {
 	assert.equal(res.status(), 403);
 	assert.equal(await plain.getByRole('button', { name: 'Download PNG' }).count(), 0);
 });
-await check('plain user: no link to the tool in the menu', async () => {
-	await plain.goto(`${base}/portfolio`);
-	assert.equal(await plain.locator('#site-menu a[href="/model-preview"]').count(), 0);
-});
 await check('plain user: no 3D model viewer link in the header', async () => {
 	await plain.goto(`${base}/features/recipes`, { waitUntil: 'networkidle' });
 	await plain.locator('.who-name', { hasText: 'Dev user' }).waitFor();
@@ -135,11 +131,6 @@ await check('admin: settings in the URL fill the form', async () => {
 	assert.equal(await admin.getByLabel(/Vertical position/).inputValue(), '0.2');
 	assert.equal(await admin.getByLabel(/Size/).inputValue(), '3');
 	await admin.getByText('Rotation · 35°').waitFor();
-});
-
-await check('admin: link to the tool in the menu', async () => {
-	await admin.goto(`${base}/portfolio`);
-	assert.equal(await admin.locator('#site-menu a[href="/model-preview"]').count(), 1);
 });
 
 await check('admin: a model from another site is not loaded', async () => {

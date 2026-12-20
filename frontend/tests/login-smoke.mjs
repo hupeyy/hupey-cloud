@@ -34,12 +34,11 @@ async function openSignedOut(viewport) {
 
 const page = await openSignedOut({ width: 1280, height: 800 });
 
-await check('login: shared header and styles, no old menu', async () => {
+await check('login: shared header and styles', async () => {
 	const res = await page.goto(`${base}/login`);
 	assert.equal(res.status(), 200);
 	assert.equal(await page.locator('.hb').count(), 1);
 	assert.equal(await page.locator('.hdr').count(), 1);
-	assert.equal(await page.getByRole('button', { name: /menu/i }).count(), 0, 'old hamburger');
 });
 
 await check('login: header Sign in is the current page, white with black text', async () => {

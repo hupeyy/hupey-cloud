@@ -1,9 +1,7 @@
 <script>
 	import '../app.css';
-	import Hamburger from '$lib/components/Hamburger.svelte';
-	import { page } from '$app/state';
 
-	let { children, data } = $props();
+	let { children } = $props();
 </script>
 
 <svelte:head>
@@ -24,7 +22,4 @@
 	/>
 </svelte:head>
 
-{#if !page.error && !page.url.pathname.startsWith('/demo') && !page.route.id?.startsWith('/(site)')}
-	<Hamburger session={data.session} />
-{/if}
 {@render children()}
